@@ -143,10 +143,54 @@ async function generateSignedUrl(firebaseUid, filePath) {
 
     return data.signedUrl;
 }
+// Delete a file belonging to an authenticated user.
+async function deleteFile(firebaseUid, filePath) {
+    if (!firebaseUid || !filePath) {
+        throw new Error("User ID and file path are required.");
+    }
+
+    if (
+        typeof firebaseUid !== "string" ||
+        typeof filePath !== "string"
+    ) {
+        throw new Error("Invalid user ID or file path.");
+    }
+
+    const pathParts = filePath.split("/");
+    const [folder, ownerUid, fileId] = pathParts;
+
+    const validUUID =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+    if (
+        pathParts.length !== 3 ||
+        !ALLOWED_FOLDERS.includes(folder) ||
+        ownerUid !== firebaseUid ||
+        !validUUID.test(fileId)
+    ) {
+        throw new Error("Unauthorized file access.");
+    }
+
+    const { data, error } = await supabase.storage
+        .from(STORAGE_BUCKET)
+        .remove([filePath]);
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+        throw new Error("File not found or could not be deleted.");
+    }
+
+    return {
+        path: filePath,
+        deleted: true,
+    };
+}
 
 module.exports = {
     supabase,
     STORAGE_BUCKET,
     uploadFile,
     generateSignedUrl,
+    deleteFile,
 };

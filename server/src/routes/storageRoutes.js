@@ -8,6 +8,7 @@ const { uploadSingleFile } = require("../middleware/storageUploadMiddleware");
 const {
     uploadStorageFile,
     getStorageDownloadUrl,
+    deleteStorageFile,
 } = require("../controllers/storageController");
 
 // Upload a file (Firebase authentication required).
@@ -24,5 +25,10 @@ router.get(
     requireAuth,
     getStorageDownloadUrl
 );
-
+// Delete a file (Firebase authentication required).
+router.delete(
+    "/delete",
+    requireAuth,
+    deleteStorageFile
+);
 module.exports = router;
