@@ -1,7 +1,11 @@
+
 const express = require("express");
 const request = require("supertest");
 
-// Mock Firebase Admin authentication.
+// ==========================================
+// MOCK FIREBASE AUTHENTICATION
+// ==========================================
+
 jest.mock("../src/services/firebaseAdmin", () => ({
     adminAuth: {
         verifyIdToken: jest.fn(),
@@ -9,10 +13,14 @@ jest.mock("../src/services/firebaseAdmin", () => ({
     adminDb: {},
 }));
 
-// Mock Supabase Storage service.
+// ==========================================
+// MOCK SUPABASE STORAGE SERVICE
+// ==========================================
+
 jest.mock("../src/services/supabaseService", () => ({
     uploadFile: jest.fn(),
     generateSignedUrl: jest.fn(),
+    deleteFile: jest.fn(),
     supabase: {},
     STORAGE_BUCKET: "ArogyaVaani-files",
 }));
@@ -22,15 +30,23 @@ const { adminAuth } = require("../src/services/firebaseAdmin");
 const {
     uploadFile,
     generateSignedUrl,
+    deleteFile,
 } = require("../src/services/supabaseService");
 
 const storageRoutes = require("../src/routes/storageRoutes");
+
+// ==========================================
+// EXPRESS TEST APP
+// ==========================================
 
 const app = express();
 
 app.use(express.json());
 app.use("/api/storage", storageRoutes);
 
+// ==========================================
+// TEST SUITE
+// ==========================================
 
 describe("Supabase Storage Routes", () => {
 
@@ -64,6 +80,22 @@ describe("Supabase Storage Routes", () => {
             return Promise.resolve(
                 "https://example.supabase.co/signed-test-url"
             );
+        });
+
+        // Mock file deletion with ownership validation.
+        deleteFile.mockImplementation((uid, path) => {
+            const ownerUid = path.split("/")[1];
+
+            if (ownerUid !== uid) {
+                return Promise.reject(
+                    new Error("Unauthorized file access.")
+                );
+            }
+
+            return Promise.resolve({
+                path,
+                deleted: true,
+            });
         });
     });
 
@@ -227,7 +259,6 @@ describe("Supabase Storage Routes", () => {
             });
 
         expect(response.status).toBe(200);
-
         expect(response.body.success).toBe(true);
 
         expect(response.body.data.signedUrl).toBe(
@@ -258,6 +289,92 @@ describe("Supabase Storage Routes", () => {
 
         expect(response.body.error.code).toBe(
             "UNAUTHORIZED_FILE_ACCESS"
+        );
+    });
+
+
+    // ==========================================
+    // DELETE TESTS
+    // ==========================================
+
+    test("should reject deletion without authentication", async () => {
+        const response = await request(app)
+            .delete("/api/storage/delete")
+            .send({
+                path: "medical-records/test-user-123/12345678-1234-4234-8234-123456789abc",
+            });
+
+        expect(response.status).toBe(401);
+        expect(deleteFile).not.toHaveBeenCalled();
+    });
+
+
+    test("should reject deletion without a file path", async () => {
+        const response = await request(app)
+            .delete("/api/storage/delete")
+            .set("Authorization", "Bearer valid-token")
+            .send({});
+
+        expect(response.status).toBe(400);
+
+        expect(response.body.error.code).toBe(
+            "FILE_PATH_REQUIRED"
+        );
+
+        expect(deleteFile).not.toHaveBeenCalled();
+    });
+
+
+    test("should delete an authenticated user's file", async () => {
+        const filePath =
+            "medical-records/test-user-123/12345678-1234-4234-8234-123456789abc";
+
+        const response = await request(app)
+            .delete("/api/storage/delete")
+            .set("Authorization", "Bearer valid-token")
+            .send({
+                path: filePath,
+            });
+
+        expect(response.status).toBe(200);
+        expect(response.body.success).toBe(true);
+
+        expect(response.body.message).toBe(
+            "File deleted successfully."
+        );
+
+        expect(response.body.data).toEqual({
+            path: filePath,
+            deleted: true,
+        });
+
+        expect(deleteFile).toHaveBeenCalledWith(
+            "test-user-123",
+            filePath
+        );
+    });
+
+
+    test("should prevent deletion of another user's file", async () => {
+        const otherUserPath =
+            "medical-records/another-user/12345678-1234-4234-8234-123456789abc";
+
+        const response = await request(app)
+            .delete("/api/storage/delete")
+            .set("Authorization", "Bearer valid-token")
+            .send({
+                path: otherUserPath,
+            });
+
+        expect(response.status).toBe(403);
+
+        expect(response.body.error.code).toBe(
+            "UNAUTHORIZED_FILE_ACCESS"
+        );
+
+        expect(deleteFile).toHaveBeenCalledWith(
+            "test-user-123",
+            otherUserPath
         );
     });
 
