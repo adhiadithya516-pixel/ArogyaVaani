@@ -1,85 +1,70 @@
-﻿const { createClient } = require("@supabase/supabase-js");
+﻿const REPORT_FOLDER = "medical-reports";
 
-const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const SUPABASE_STORAGE_BUCKET =
-  process.env.SUPABASE_STORAGE_BUCKET || "medical-reports";
+function getSupabaseService() {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
+    return null;
+  }
+  return require("./supabaseService");
+}
 
-const supabase =
-  SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
-    ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
-    : null;
+async function uploadReportImage(params = {}) {
+  const uid = params.uid || params.userId;
+  const file = params.file || (params.buffer ? {
+    buffer: params.buffer,
+    mimetype: params.mimetype || params.mimeType,
+    originalname: params.originalname || params.originalName || "report.jpg",
+    size: params.buffer.length,
+  } : null);
 
-async function uploadReportImage({ buffer, mimetype, originalName, uid }) {
-  if (!supabase) {
+  if (!uid || !file) {
+    throw new Error("User ID and file are required for report upload.");
+  }
+
+  const supabaseService = getSupabaseService();
+  if (!supabaseService) {
     return {
-      storageProvider: "pending-supabase",
+      fileId: null,
       filePath: null,
-      signedUrl: null,
+      bucket: "ArogyaVaani-files",
+      publicUrl: null,
+      storageProvider: "pending-supabase",
+      skipped: true,
     };
   }
 
-  const sanitizedName = (originalName || "report.jpg").replace(
-    /[^a-zA-Z0-9._-]/g,
-    "_"
-  );
-  const filePath = `${uid}/${Date.now()}-${sanitizedName}`;
-
-  const { error: uploadError } = await supabase.storage
-    .from(SUPABASE_STORAGE_BUCKET)
-    .upload(filePath, buffer, {
-      contentType: mimetype,
-      upsert: false,
-    });
-
-  if (uploadError) {
-    const err = new Error(`Storage upload failed: ${uploadError.message}`);
-    err.code = "STORAGE_UPLOAD_FAILED";
-    throw err;
-  }
-
-  const signedUrl = await getSignedReportUrl(filePath);
-
+  const result = await supabaseService.uploadFile(uid, file, REPORT_FOLDER);
   return {
+    fileId: result.fileId,
+    filePath: result.path,
+    bucket: result.bucket,
+    publicUrl: null,
     storageProvider: "supabase",
-    filePath,
-    signedUrl,
+    skipped: false,
   };
 }
 
-async function getSignedReportUrl(filePath, expiresInSeconds = 3600) {
-  if (!supabase || !filePath) {
-    return null;
-  }
+async function getSignedReportUrl(uidOrPath, maybePath, expiresInSeconds = 60) {
+  const uid = maybePath ? uidOrPath : null;
+  const filePath = maybePath || uidOrPath;
+  if (!filePath) return null;
 
-  const { data, error } = await supabase.storage
-    .from(SUPABASE_STORAGE_BUCKET)
-    .createSignedUrl(filePath, expiresInSeconds);
+  const supabaseService = getSupabaseService();
+  if (!supabaseService || !uid) return null;
 
-  if (error) {
-    console.warn("Failed to create signed URL:", error.message);
-    return null;
-  }
-
-  return data?.signedUrl || null;
+  return supabaseService.generateSignedUrl(uid, filePath, expiresInSeconds);
 }
 
-async function deleteReportImage(filePath) {
-  if (!supabase || !filePath) {
-    return;
-  }
+async function deleteReportFile(uid, filePath) {
+  if (!filePath) return { path: null, deleted: false };
+  const supabaseService = getSupabaseService();
+  if (!supabaseService) return { path: filePath, deleted: false, skipped: true };
 
-  const { error } = await supabase.storage
-    .from(SUPABASE_STORAGE_BUCKET)
-    .remove([filePath]);
-
-  if (error) {
-    console.warn("Failed to delete storage object:", error.message);
-  }
+  return supabaseService.deleteFile(uid, filePath);
 }
 
 module.exports = {
+  REPORT_FOLDER,
   uploadReportImage,
   getSignedReportUrl,
-  deleteReportImage,
+  deleteReportFile,
 };

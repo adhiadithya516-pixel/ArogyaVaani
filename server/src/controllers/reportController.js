@@ -131,7 +131,7 @@ const getReportById = async (req, res) => {
       });
     }
 
-    const signedUrl = await getSignedReportUrl(report.filePath);
+    const signedUrl = await getSignedReportUrl(uid, report.filePath);
 
     return res.status(200).json({
       success: true,
@@ -211,3 +211,4 @@ module.exports = {
   getReportById,
   deleteReport,
 };
+
