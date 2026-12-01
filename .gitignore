@@ -19,3 +19,7 @@ client/.flutter-plugins-dependencies
 # OS files
 .DS_Store
 Thumbs.db
+node_modules/
+.env
+
+*.traineddata
