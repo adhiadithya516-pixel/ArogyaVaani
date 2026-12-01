@@ -21,3 +21,5 @@ client/.flutter-plugins-dependencies
 Thumbs.db
 node_modules/
 .env
+
+*.traineddata
