@@ -1,15 +1,21 @@
-{
+﻿{
   "@@locale": "en",
   "appTitle": "ArogyaVani",
   "welcomeTitle": "Welcome to ArogyaVani",
-  "welcomeSubtitle": "Your voice-first health companion in English and Kannada",
+  "welcomeSubtitle": "Your Voice-First Health Companion",
   "getStarted": "Get Started",
-  "homeTab": "Home",
-  "reportsTab": "Reports",
-  "medicineTab": "Medicine",
-  "symptomsTab": "Symptoms",
-  "profileTab": "Profile",
-  "tapToSpeak": "Tap microphone to speak",
+  "tapToSpeak": "Tap & Speak",
   "listening": "Listening...",
-  "emergencyCall": "Emergency 108"
+  "medicineGuide": "Medicine Guide",
+  "medicineSubtitle": "Scan or check your tablets",
+  "labReports": "Lab Reports",
+  "reportsSubtitle": "Understand blood & lab tests",
+  "symptomChecker": "Symptom Checker",
+  "symptomsSubtitle": "Speak how you are feeling",
+  "navHome": "Home",
+  "navReports": "Reports",
+  "navMedicine": "Medicine",
+  "navSymptoms": "Symptoms",
+  "navProfile": "Profile",
+  "safetyDisclaimer": "Medical Disclaimer: ArogyaVani provides health information only and is not a substitute for professional medical advice. Always consult a qualified doctor."
 }

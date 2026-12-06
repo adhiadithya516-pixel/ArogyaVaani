@@ -7,6 +7,7 @@ class VoiceProvider extends ChangeNotifier {
   bool _isSpeaking = false;
   bool _isListening = false;
   String _recognizedText = '';
+  bool _handledCurrentSession = false;
 
   bool get isSpeaking => _isSpeaking;
   bool get isListening => _isListening;
@@ -31,6 +32,7 @@ class VoiceProvider extends ChangeNotifier {
     Function(String text)? onFinalResult,
   }) async {
     _recognizedText = '';
+    _handledCurrentSession = false;
     _isListening = true;
     notifyListeners();
 
@@ -43,16 +45,21 @@ class VoiceProvider extends ChangeNotifier {
       onDone: () {
         _isListening = false;
         notifyListeners();
-        if (_recognizedText.isNotEmpty) {
+        if (!_handledCurrentSession && _recognizedText.trim().isNotEmpty) {
+          _handledCurrentSession = true;
           onFinalResult?.call(_recognizedText);
         }
       },
     );
   }
 
-  Future<void> stopListening() async {
+  Future<void> stopListening({Function(String text)? onFinalResult}) async {
     await _voiceService.stopListening();
     _isListening = false;
     notifyListeners();
+    if (!_handledCurrentSession && _recognizedText.trim().isNotEmpty) {
+      _handledCurrentSession = true;
+      onFinalResult?.call(_recognizedText);
+    }
   }
 }

@@ -110,7 +110,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Your voice-first health companion in English and Kannada'**
+  /// **'Your Voice-First Health Companion'**
   String get welcomeSubtitle;
 
   /// No description provided for @getStarted.
@@ -119,40 +119,10 @@ abstract class AppLocalizations {
   /// **'Get Started'**
   String get getStarted;
 
-  /// No description provided for @homeTab.
-  ///
-  /// In en, this message translates to:
-  /// **'Home'**
-  String get homeTab;
-
-  /// No description provided for @reportsTab.
-  ///
-  /// In en, this message translates to:
-  /// **'Reports'**
-  String get reportsTab;
-
-  /// No description provided for @medicineTab.
-  ///
-  /// In en, this message translates to:
-  /// **'Medicine'**
-  String get medicineTab;
-
-  /// No description provided for @symptomsTab.
-  ///
-  /// In en, this message translates to:
-  /// **'Symptoms'**
-  String get symptomsTab;
-
-  /// No description provided for @profileTab.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile'**
-  String get profileTab;
-
   /// No description provided for @tapToSpeak.
   ///
   /// In en, this message translates to:
-  /// **'Tap microphone to speak'**
+  /// **'Tap & Speak'**
   String get tapToSpeak;
 
   /// No description provided for @listening.
@@ -161,11 +131,77 @@ abstract class AppLocalizations {
   /// **'Listening...'**
   String get listening;
 
-  /// No description provided for @emergencyCall.
+  /// No description provided for @medicineGuide.
   ///
   /// In en, this message translates to:
-  /// **'Emergency 108'**
-  String get emergencyCall;
+  /// **'Medicine Guide'**
+  String get medicineGuide;
+
+  /// No description provided for @medicineSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan or check your tablets'**
+  String get medicineSubtitle;
+
+  /// No description provided for @labReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab Reports'**
+  String get labReports;
+
+  /// No description provided for @reportsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Understand blood & lab tests'**
+  String get reportsSubtitle;
+
+  /// No description provided for @symptomChecker.
+  ///
+  /// In en, this message translates to:
+  /// **'Symptom Checker'**
+  String get symptomChecker;
+
+  /// No description provided for @symptomsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak how you are feeling'**
+  String get symptomsSubtitle;
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// No description provided for @navReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get navReports;
+
+  /// No description provided for @navMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine'**
+  String get navMedicine;
+
+  /// No description provided for @navSymptoms.
+  ///
+  /// In en, this message translates to:
+  /// **'Symptoms'**
+  String get navSymptoms;
+
+  /// No description provided for @navProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get navProfile;
+
+  /// No description provided for @safetyDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical Disclaimer: ArogyaVani provides health information only and is not a substitute for professional medical advice. Always consult a qualified doctor.'**
+  String get safetyDisclaimer;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

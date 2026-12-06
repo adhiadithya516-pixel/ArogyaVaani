@@ -15,32 +15,50 @@ class AppLocalizationsKn extends AppLocalizations {
   String get welcomeTitle => 'ಅರೋಗ್ಯವಾಣಿಗೆ ಸುಸ್ವಾಗತ';
 
   @override
-  String get welcomeSubtitle => 'ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಧ್ವನಿ ಆರೋಗ್ಯ ಸಹಾಯಕ';
+  String get welcomeSubtitle => 'ನಿಮ್ಮ ಧ್ವನಿ ಆಧಾರಿತ ಆರೋಗ್ಯ ಸಂಗಾತಿ';
 
   @override
   String get getStarted => 'ಪ್ರಾರಂಭಿಸಿ';
 
   @override
-  String get homeTab => 'ಮುಖಪುಟ';
+  String get tapToSpeak => 'ಒತ್ತಿ ಮಾತನಾಡಿ';
 
   @override
-  String get reportsTab => 'ವರದಿಗಳು';
+  String get listening => 'ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿದೆ...';
 
   @override
-  String get medicineTab => 'ಔಷಧಿ';
+  String get medicineGuide => 'ಔಷಧಿ ಮಾರ್ಗದರ್ಶಿ';
 
   @override
-  String get symptomsTab => 'ಲಕ್ಷಣಗಳು';
+  String get medicineSubtitle => 'ನಿಮ್ಮ ಮಾತ್ರೆಗಳ ಮಾಹಿತಿ ಪಡೆಯಿರಿ';
 
   @override
-  String get profileTab => 'ಪ್ರೊಫೈಲ್';
+  String get labReports => 'ಲ್ಯಾಬ್ ವರದಿಗಳು';
 
   @override
-  String get tapToSpeak => 'ಮಾತನಾಡಲು ಮೈಕ್ರೊಫೋನ್ ಒತ್ತಿರಿ';
+  String get reportsSubtitle => 'ರಕ್ತ ಮತ್ತು ಲ್ಯಾಬ್ ಪರೀಕ್ಷೆಗಳನ್ನು ತಿಳಿಯಿರಿ';
 
   @override
-  String get listening => 'ಆಲಿಸುತ್ತಿದೆ...';
+  String get symptomChecker => 'ರೋಗಲಕ್ಷಣ ಪರಿಶೀಲನೆ';
 
   @override
-  String get emergencyCall => 'ತುರ್ತು 108';
+  String get symptomsSubtitle => 'ನಿಮ್ಮ ಆರೋಗ್ಯದ ಬಗ್ಗೆ ಮಾತನಾಡಿ';
+
+  @override
+  String get navHome => 'ಮುಖಪುಟ';
+
+  @override
+  String get navReports => 'ವರದಿಗಳು';
+
+  @override
+  String get navMedicine => 'ಔಷಧಿ';
+
+  @override
+  String get navSymptoms => 'ಲಕ್ಷಣಗಳು';
+
+  @override
+  String get navProfile => 'ಪ್ರೊಫೈಲ್';
+
+  @override
+  String get safetyDisclaimer => 'ವೈದ್ಯಕೀಯ ಸೂಚನೆ: ಅರೋಗ್ಯವಾಣಿ ಆರೋಗ್ಯ ಮಾಹಿತಿಯನ್ನು ಮಾತ್ರ ನೀಡುತ್ತದೆ ಮತ್ತು ವೈದ್ಯರ ಸಲಹೆಗೆ ಪರ್ಯಾಯವಲ್ಲ. ಯಾವಾಗಲೂ ಅರ್ಹ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ.';
 }

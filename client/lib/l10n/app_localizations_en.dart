@@ -15,32 +15,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeTitle => 'Welcome to ArogyaVani';
 
   @override
-  String get welcomeSubtitle => 'Your voice-first health companion in English and Kannada';
+  String get welcomeSubtitle => 'Your Voice-First Health Companion';
 
   @override
   String get getStarted => 'Get Started';
 
   @override
-  String get homeTab => 'Home';
-
-  @override
-  String get reportsTab => 'Reports';
-
-  @override
-  String get medicineTab => 'Medicine';
-
-  @override
-  String get symptomsTab => 'Symptoms';
-
-  @override
-  String get profileTab => 'Profile';
-
-  @override
-  String get tapToSpeak => 'Tap microphone to speak';
+  String get tapToSpeak => 'Tap & Speak';
 
   @override
   String get listening => 'Listening...';
 
   @override
-  String get emergencyCall => 'Emergency 108';
+  String get medicineGuide => 'Medicine Guide';
+
+  @override
+  String get medicineSubtitle => 'Scan or check your tablets';
+
+  @override
+  String get labReports => 'Lab Reports';
+
+  @override
+  String get reportsSubtitle => 'Understand blood & lab tests';
+
+  @override
+  String get symptomChecker => 'Symptom Checker';
+
+  @override
+  String get symptomsSubtitle => 'Speak how you are feeling';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navReports => 'Reports';
+
+  @override
+  String get navMedicine => 'Medicine';
+
+  @override
+  String get navSymptoms => 'Symptoms';
+
+  @override
+  String get navProfile => 'Profile';
+
+  @override
+  String get safetyDisclaimer => 'Medical Disclaimer: ArogyaVani provides health information only and is not a substitute for professional medical advice. Always consult a qualified doctor.';
 }
