@@ -48,9 +48,9 @@ class OnboardingScreen extends StatelessWidget {
                     ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
               const Text(
-                'Choose Your Language / ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+                'Choose Language / \u0CAD\u0CBE\u0CB7\u0CC6 / \u092D\u093E\u0937\u093E',
                 style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.bold,
@@ -58,12 +58,12 @@ class OnboardingScreen extends StatelessWidget {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               AvCard(
                 onTap: () {
                   langProvider.setLanguage('kn');
                   voiceProvider.speak(
-                    'ಕನ್ನಡ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ',
+                    '\u0C95\u0CA8\u0CCD\u0CA8\u0CA1 \u0CAD\u0CBE\u0CB7\u0CC6\u0CAF\u0CA8\u0CCD\u0CA8\u0CC1 \u0C86\u0CAF\u0CCD\u0C95\u0CC6 \u0CAE\u0CBE\u0CA1\u0CB2\u0CBE\u0C97\u0CBF\u0CA6\u0CC6',
                     languageCode: 'kn',
                   );
                 },
@@ -85,7 +85,7 @@ class OnboardingScreen extends StatelessWidget {
                     const SizedBox(width: 16),
                     const Expanded(
                       child: Text(
-                        'ಕನ್ನಡ (Kannada)',
+                        '\u0C95\u0CA8\u0CCD\u0CA8\u0CA1 (Kannada)',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
@@ -96,7 +96,45 @@ class OnboardingScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              AvCard(
+                onTap: () {
+                  langProvider.setLanguage('hi');
+                  voiceProvider.speak(
+                    '\u0939\u093F\u0928\u094D\u0926\u0940 \u092D\u093E\u0937\u093E \u091A\u0941\u0928\u0940 \u0917\u0908 \u0939\u0948',
+                    languageCode: 'hi',
+                  );
+                },
+                backgroundColor: langProvider.isHindi
+                    ? AppTheme.primarySurface
+                    : AppTheme.surface,
+                borderColor: langProvider.isHindi
+                    ? AppTheme.primaryColor
+                    : Colors.grey.shade300,
+                child: Row(
+                  children: [
+                    Icon(
+                      langProvider.isHindi
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                      color: AppTheme.primaryColor,
+                      size: 30,
+                    ),
+                    const SizedBox(width: 16),
+                    const Expanded(
+                      child: Text(
+                        '\u0939\u093F\u0928\u094D\u0926\u0940 (Hindi)',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
               AvCard(
                 onTap: () {
                   langProvider.setLanguage('en');
@@ -105,16 +143,16 @@ class OnboardingScreen extends StatelessWidget {
                     languageCode: 'en',
                   );
                 },
-                backgroundColor: !langProvider.isKannada
+                backgroundColor: langProvider.isEnglish
                     ? AppTheme.primarySurface
                     : AppTheme.surface,
-                borderColor: !langProvider.isKannada
+                borderColor: langProvider.isEnglish
                     ? AppTheme.primaryColor
                     : Colors.grey.shade300,
                 child: Row(
                   children: [
                     Icon(
-                      !langProvider.isKannada
+                      langProvider.isEnglish
                           ? Icons.radio_button_checked
                           : Icons.radio_button_unchecked,
                       color: AppTheme.primaryColor,
@@ -134,9 +172,9 @@ class OnboardingScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
               const AvSafetyDisclaimer(),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
               AvButton(
                 label: l10n.getStarted,
                 icon: Icons.arrow_forward_rounded,

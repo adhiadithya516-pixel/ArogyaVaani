@@ -12,6 +12,28 @@ class VoiceService {
   bool _ttsInitialized = false;
   bool _sttInitialized = false;
 
+  String _ttsLocale(String code) {
+    switch (code) {
+      case 'kn':
+        return 'kn-IN';
+      case 'hi':
+        return 'hi-IN';
+      default:
+        return 'en-IN';
+    }
+  }
+
+  String _sttLocale(String code) {
+    switch (code) {
+      case 'kn':
+        return 'kn_IN';
+      case 'hi':
+        return 'hi_IN';
+      default:
+        return 'en_IN';
+    }
+  }
+
   Future<void> _initTts() async {
     if (_ttsInitialized) return;
     await _tts.setSpeechRate(0.45);
@@ -24,7 +46,7 @@ class VoiceService {
     if (text.trim().isEmpty) return;
     await _initTts();
     await _tts.stop();
-    await _tts.setLanguage(languageCode == 'kn' ? 'kn-IN' : 'en-IN');
+    await _tts.setLanguage(_ttsLocale(languageCode));
     await _tts.speak(text);
   }
 
@@ -33,7 +55,9 @@ class VoiceService {
   Future<bool> initSpeech() async {
     if (_sttInitialized) return true;
     try {
-      _sttInitialized = await _stt.initialize(onError: (err) => debugPrint('STT error: ${err.errorMsg}'));
+      _sttInitialized = await _stt.initialize(
+        onError: (err) => debugPrint('STT error: ${err.errorMsg}'),
+      );
     } catch (e) {
       _sttInitialized = false;
     }
@@ -50,7 +74,7 @@ class VoiceService {
       return;
     }
     await _stt.listen(
-      localeId: languageCode == 'kn' ? 'kn_IN' : 'en_IN',
+      localeId: _sttLocale(languageCode),
       listenFor: const Duration(seconds: 15),
       pauseFor: const Duration(seconds: 3),
       onResult: (result) {

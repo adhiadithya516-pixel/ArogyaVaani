@@ -5,6 +5,12 @@ import '../../providers/language_provider.dart';
 class AvLanguageToggle extends StatelessWidget {
   const AvLanguageToggle({super.key});
 
+  String _nextLabel(LanguageProvider lang) {
+    if (lang.isKannada) return '\u0939\u093F\u0928\u094D\u0926\u0940';
+    if (lang.isHindi) return 'EN';
+    return '\u0C95\u0CA8\u0CCD\u0CA8\u0CA1';
+  }
+
   @override
   Widget build(BuildContext context) {
     final langProvider = context.watch<LanguageProvider>();
@@ -18,7 +24,7 @@ class AvLanguageToggle extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       child: Text(
-        langProvider.isKannada ? 'EN' : '\u0C95\u0CA8\u0CCD\u0CA8\u0CA1',
+        _nextLabel(langProvider),
         style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
       ),
     );
