@@ -30,7 +30,7 @@ router.put("/:id", updateReminder);
 router.delete("/:id", deleteReminder);
 
 // LOG MEDICATION ADHERENCE
-router.post("/:id/logs", logMedication);
+router.post("/:id/log", logMedication);
 
 // GET TODAY'S ACTIVE MEDICATION REMINDERS
 router.get("/today", getTodayReminders);
