@@ -19,8 +19,7 @@ app.use("/api/reports", reportRoutes);
 app.use("/api/storage", storageRoutes);
 
 app.get("/", (req, res) => {
-  res.json({ message: "ArogyaVani API is running" });
+  res.json({ message: "ArogyaVaani API is running" });
 });
 
 module.exports = app;
-

@@ -1,31 +1,47 @@
-﻿import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
+﻿import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:provider/provider.dart';
+import 'config/routes.dart';
+import 'config/theme.dart';
 import 'firebase_options.dart';
-import 'screens/reports_screen.dart';
+import 'l10n/app_localizations.dart';
+import 'providers/language_provider.dart';
+import 'providers/voice_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => LanguageProvider()),
+        ChangeNotifierProvider(create: (_) => VoiceProvider()),
+      ],
+      child: const ArogyaVaniApp(),
+    ),
   );
-
-  runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class ArogyaVaniApp extends StatelessWidget {
+  const ArogyaVaniApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'ArogyaVaani',
+    final languageProvider = context.watch<LanguageProvider>();
+    return MaterialApp.router(
+      title: 'ArogyaVani',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0F6B5B)),
-        useMaterial3: true,
-      ),
-      home: const ReportsScreen(),
+      theme: AppTheme.lightTheme,
+      locale: languageProvider.locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      routerConfig: appRouter,
     );
   }
 }
