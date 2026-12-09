@@ -36,7 +36,8 @@ class LocalizedReportContent {
 
   factory LocalizedReportContent.fromJson(Map<String, dynamic> json) {
     final findingsList = (json['keyFindings'] as List<dynamic>? ?? [])
-        .map((item) => ReportFinding.fromJson(item as Map<String, dynamic>))
+        .whereType<Map<String, dynamic>>()
+        .map(ReportFinding.fromJson)
         .toList();
 
     final stepsList = (json['nextSteps'] as List<dynamic>? ?? [])
@@ -56,26 +57,42 @@ class MedicalReport {
   final String id;
   final String reportTitle;
   final String fileName;
+  final String mimeType;
+  final String? filePath;
+  final String? signedUrl;
   final int ocrConfidence;
   final LocalizedReportContent english;
   final LocalizedReportContent kannada;
   final String createdAt;
+  final bool isDemo;
 
   MedicalReport({
     required this.id,
     required this.reportTitle,
     required this.fileName,
+    this.mimeType = 'image/jpeg',
+    this.filePath,
+    this.signedUrl,
     required this.ocrConfidence,
     required this.english,
     required this.kannada,
     required this.createdAt,
+    this.isDemo = false,
   });
 
-  factory MedicalReport.fromJson(Map<String, dynamic> json) {
+  bool get isPdf => mimeType.toLowerCase() == 'application/pdf';
+
+  factory MedicalReport.fromJson(
+    Map<String, dynamic> json, {
+    bool isDemo = false,
+  }) {
     return MedicalReport(
       id: json['id']?.toString() ?? '',
       reportTitle: json['reportTitle']?.toString() ?? 'Medical Report',
-      fileName: json['fileName']?.toString() ?? 'report.jpg',
+      fileName: json['fileName']?.toString() ?? 'report',
+      mimeType: json['mimeType']?.toString() ?? 'image/jpeg',
+      filePath: json['filePath']?.toString(),
+      signedUrl: json['signedUrl']?.toString(),
       ocrConfidence: (json['ocrConfidence'] as num?)?.toInt() ?? 0,
       english: LocalizedReportContent.fromJson(
         (json['english'] as Map<String, dynamic>?) ?? {},
@@ -84,6 +101,7 @@ class MedicalReport {
         (json['kannada'] as Map<String, dynamic>?) ?? {},
       ),
       createdAt: json['createdAt']?.toString() ?? '',
+      isDemo: isDemo,
     );
   }
 }

@@ -2,6 +2,7 @@
 import 'package:go_router/go_router.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/onboarding_screen.dart';
+import '../screens/reports_screen.dart';
 import '../screens/splash_screen.dart';
 import '../widgets/common/av_app_bar.dart';
 import '../widgets/common/av_bottom_nav.dart';
@@ -13,14 +14,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
     GoRoute(path: '/onboarding', builder: (context, state) => const OnboardingScreen()),
     GoRoute(path: '/dashboard', builder: (context, state) => const DashboardScreen()),
-    GoRoute(
-      path: '/reports',
-      builder: (context, state) => const _ModulePlaceholderScreen(
-        title: 'Lab Reports',
-        tabIndex: 1,
-        description: 'Member 4 Reports module will mount here.',
-      ),
-    ),
+    GoRoute(path: '/reports', builder: (context, state) => const ReportsScreen()),
     GoRoute(
       path: '/medicine',
       builder: (context, state) => const _ModulePlaceholderScreen(

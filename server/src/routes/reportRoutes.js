@@ -1,6 +1,6 @@
 ﻿const express = require("express");
 const requireAuth = require("../middleware/authMiddleware");
-const { uploadSingleImage } = require("../middleware/uploadMiddleware");
+const { uploadSingleFile } = require("../middleware/storageUploadMiddleware");
 const {
   uploadAndAnalyzeReport,
   getUserReports,
@@ -10,7 +10,7 @@ const {
 
 const router = express.Router();
 
-router.post("/upload", requireAuth, uploadSingleImage, uploadAndAnalyzeReport);
+router.post("/upload", requireAuth, uploadSingleFile, uploadAndAnalyzeReport);
 router.get("/", requireAuth, getUserReports);
 router.get("/:id", requireAuth, getReportById);
 router.delete("/:id", requireAuth, deleteReport);

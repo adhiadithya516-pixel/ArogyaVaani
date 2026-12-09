@@ -45,7 +45,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       });
 
       final report = await _apiService.uploadReport(
-        imageBytes: bytes,
+        fileBytes: bytes,
         fileName: pickedFile.name,
         mimeType: mimeType,
       );

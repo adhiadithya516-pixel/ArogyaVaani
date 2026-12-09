@@ -1,50 +1,68 @@
 ﻿const { adminDb } = require("../services/firebaseAdmin");
 const {
-  uploadReportImage,
+  uploadReportFile,
   getSignedReportUrl,
-  deleteReportImage,
+  deleteReportFile,
 } = require("../services/storageService");
 const {
-  extractTextFromImage,
+  extractReportText,
   simplifyMedicalReport,
 } = require("../services/reportService");
 
 const REPORTS_COLLECTION = "reports";
 
 const uploadAndAnalyzeReport = async (req, res) => {
+  const uid = req.user?.uid;
+  if (!uid) {
+    return res.status(401).json({
+      success: false,
+      error: {
+        code: "UNAUTHORIZED",
+        message: "Authenticated user is required.",
+      },
+    });
+  }
+
+  if (!req.file) {
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: "FILE_REQUIRED",
+        message: "Please upload a medical report file (PDF, JPEG, or PNG).",
+      },
+    });
+  }
+
+  const { buffer, mimetype, originalname } = req.file;
+  let storageResult = null;
+
   try {
-    const { uid } = req.user;
-    const { buffer, mimetype, originalname } = req.file;
+    // 1. Upload original private file to Supabase Storage first
+    storageResult = await uploadReportFile(uid, req.file);
 
-    const [storageResult, ocrResult] = await Promise.all([
-      uploadReportImage({
-        buffer,
-        mimetype,
-        originalName: originalname,
-        uid,
-      }),
-      extractTextFromImage(buffer),
-    ]);
-
+    // 2. Extract text (PDF text or Tesseract image OCR) and simplify with Gemini
+    const ocrResult = await extractReportText(buffer, mimetype);
     const simplified = await simplifyMedicalReport({
       rawText: ocrResult.rawText,
       buffer,
       mimetype,
     });
 
+    // 3. Save metadata in Firestore only after storage + AI processing succeed
     const docRef = adminDb.collection(REPORTS_COLLECTION).doc();
     const now = new Date().toISOString();
 
     const reportRecord = {
       id: docRef.id,
       uid,
-      fileName: originalname || "report.jpg",
+      fileName: originalname || "report",
       mimeType: mimetype,
       storageProvider: storageResult.storageProvider,
+      bucket: storageResult.bucket,
       filePath: storageResult.filePath,
       ocrText: ocrResult.rawText,
       ocrConfidence: ocrResult.confidence,
-      reportTitle: simplified.reportTitle || "Medical Report",
+      reportTitle: simplified.reportTitle,
       english: simplified.english,
       kannada: simplified.kannada,
       createdAt: now,
@@ -60,13 +78,23 @@ const uploadAndAnalyzeReport = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Error processing medical report:", error);
+    // Roll back uploaded Supabase file if subsequent processing or Firestore save fails
+    if (storageResult?.filePath) {
+      try {
+        await deleteReportFile(uid, storageResult.filePath);
+      } catch (cleanupError) {
+        console.error("Failed to clean up orphaned report file:", cleanupError);
+      }
+    }
 
-    return res.status(500).json({
+    console.error("Error processing medical report:", error);
+    const statusCode = error.statusCode || 500;
+
+    return res.status(statusCode).json({
       success: false,
       error: {
         code: error.code || "REPORT_PROCESSING_FAILED",
-        message: "Failed to process and simplify the medical report.",
+        message: error.message || "Failed to process and simplify the medical report.",
       },
     });
   }
@@ -74,7 +102,16 @@ const uploadAndAnalyzeReport = async (req, res) => {
 
 const getUserReports = async (req, res) => {
   try {
-    const { uid } = req.user;
+    const uid = req.user?.uid;
+    if (!uid) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: "UNAUTHORIZED",
+          message: "Authenticated user is required.",
+        },
+      });
+    }
 
     const snapshot = await adminDb
       .collection(REPORTS_COLLECTION)
@@ -104,7 +141,7 @@ const getUserReports = async (req, res) => {
 
 const getReportById = async (req, res) => {
   try {
-    const { uid } = req.user;
+    const uid = req.user?.uid;
     const { id } = req.params;
 
     const docSnap = await adminDb.collection(REPORTS_COLLECTION).doc(id).get();
@@ -155,9 +192,10 @@ const getReportById = async (req, res) => {
 
 const deleteReport = async (req, res) => {
   try {
-    const { uid } = req.user;
+    const uid = req.user?.uid;
     const { id } = req.params;
 
+    // 1. Fetch Firestore document
     const docRef = adminDb.collection(REPORTS_COLLECTION).doc(id);
     const docSnap = await docRef.get();
 
@@ -173,6 +211,7 @@ const deleteReport = async (req, res) => {
 
     const report = docSnap.data();
 
+    // 2. Verify UID ownership before deleting storage or metadata
     if (report.uid !== uid) {
       return res.status(403).json({
         success: false,
@@ -183,10 +222,11 @@ const deleteReport = async (req, res) => {
       });
     }
 
-    await Promise.all([
-      deleteReportImage(report.filePath),
-      docRef.delete(),
-    ]);
+    // 3. Delete Supabase file first; if storage deletion fails, Firestore doc remains intact
+    await deleteReportFile(uid, report.filePath);
+
+    // 4. Delete Firestore document only after successful storage deletion
+    await docRef.delete();
 
     return res.status(200).json({
       success: true,
@@ -211,4 +251,3 @@ module.exports = {
   getReportById,
   deleteReport,
 };
-
