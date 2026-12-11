@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/login_screen.dart';
 import '../screens/onboarding_screen.dart';
+import '../screens/personal_information_screen.dart';
 import '../screens/profile_screen.dart';
+import '../screens/profile_section_screen.dart';
 import '../screens/register_screen.dart';
 import '../screens/splash_screen.dart';
 
@@ -35,7 +37,6 @@ class GoRouterRefreshStream extends ChangeNotifier {
 final GoRouter appRouter = GoRouter(
   initialLocation: '/splash',
 
-  // Refresh routing whenever Firebase authentication changes.
   refreshListenable: GoRouterRefreshStream(
     FirebaseAuth.instance.authStateChanges(),
   ),
@@ -43,11 +44,8 @@ final GoRouter appRouter = GoRouter(
   // Protect private routes.
   redirect: (context, state) {
     final location = state.matchedLocation;
-
-    // Read authentication directly from Firebase.
     final isAuthenticated = FirebaseAuth.instance.currentUser != null;
 
-    // Routes accessible without login.
     final isPublicRoute = [
       '/splash',
       '/onboarding',
@@ -55,12 +53,10 @@ final GoRouter appRouter = GoRouter(
       '/register',
     ].contains(location);
 
-    // Redirect unauthenticated users away from private screens.
     if (!isAuthenticated && !isPublicRoute) {
       return '/onboarding';
     }
 
-    // Prevent authenticated users from returning to login screens.
     if (isAuthenticated &&
         (location == '/onboarding' ||
             location == '/login' ||
@@ -135,6 +131,56 @@ final GoRouter appRouter = GoRouter(
       path: '/profile',
       builder: (context, state) => const ProfileScreen(),
     ),
+
+    // Personal Information - Member 1
+    GoRoute(
+      path: '/profile/personal',
+      builder: (context, state) => const PersonalInformationScreen(),
+    ),
+
+    // Health Information
+    GoRoute(
+      path: '/profile/health',
+      builder:
+          (context, state) => const ProfileSectionScreen(
+            title: 'Health Information',
+            description: 'View and manage your health profile.',
+            icon: Icons.health_and_safety_outlined,
+          ),
+    ),
+
+    // Emergency Contacts
+    GoRoute(
+      path: '/profile/emergency-contacts',
+      builder:
+          (context, state) => const ProfileSectionScreen(
+            title: 'Emergency Contacts',
+            description: 'Manage the people to contact during an emergency.',
+            icon: Icons.contact_emergency_outlined,
+          ),
+    ),
+
+    // Preferences
+    GoRoute(
+      path: '/profile/preferences',
+      builder:
+          (context, state) => const ProfileSectionScreen(
+            title: 'Preferences',
+            description: 'Manage your language and accessibility preferences.',
+            icon: Icons.tune_outlined,
+          ),
+    ),
+
+    // Security
+    GoRoute(
+      path: '/profile/security',
+      builder:
+          (context, state) => const ProfileSectionScreen(
+            title: 'Security',
+            description: 'Manage your account security.',
+            icon: Icons.security_outlined,
+          ),
+    ),
   ],
 );
 
@@ -155,19 +201,15 @@ class _ModulePlaceholderScreen extends StatelessWidget {
       case 0:
         context.go('/dashboard');
         break;
-
       case 1:
         context.go('/reports');
         break;
-
       case 2:
         context.go('/medicine');
         break;
-
       case 3:
         context.go('/symptoms');
         break;
-
       case 4:
         context.go('/profile');
         break;

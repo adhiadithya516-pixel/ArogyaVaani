@@ -19,11 +19,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Map<String, dynamic>? _profile;
 
   bool _isLoading = true;
-  bool _isSaving = false;
 
   String? _error;
-
-  final TextEditingController _nameController = TextEditingController();
 
   @override
   void initState() {
@@ -48,7 +45,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       setState(() {
         _profile = profile;
-        _nameController.text = profile['name']?.toString() ?? '';
         _isLoading = false;
         _error = null;
       });
@@ -59,54 +55,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _isLoading = false;
         _error = e.toString().replaceFirst('Exception: ', '');
       });
-    }
-  }
-
-  // Save profile changes through backend.
-  Future<void> _saveProfile() async {
-    final name = _nameController.text.trim();
-
-    if (name.isEmpty) {
-      _showMessage('Name cannot be empty.');
-      return;
-    }
-
-    setState(() {
-      _isSaving = true;
-    });
-
-    try {
-      final response = await context.read<AuthProvider>().updateProfile({
-        'name': name,
-      });
-
-      if (response['success'] != true ||
-          response['data'] is! Map ||
-          response['data']['profile'] is! Map) {
-        throw Exception('Invalid profile update response.');
-      }
-
-      final updatedProfile = Map<String, dynamic>.from(
-        response['data']['profile'],
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        _profile = updatedProfile;
-        _nameController.text = updatedProfile['name']?.toString() ?? name;
-        _isSaving = false;
-      });
-
-      _showMessage('Profile updated successfully.');
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _isSaving = false;
-      });
-
-      _showMessage(e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
@@ -157,27 +105,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  // Edit name dialog.
-  Future<void> _editName() async {
-    final updatedName = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) {
-        return _EditNameDialog(initialName: _nameController.text);
-      },
-    );
-
-    if (!mounted || updatedName == null) return;
-
-    if (updatedName.trim().isEmpty) {
-      _showMessage('Name cannot be empty.');
-      return;
-    }
-
-    _nameController.text = updatedName.trim();
-
-    await _saveProfile();
-  }
-
   // Bottom navigation.
   void _onNavTap(int index) {
     const routes = [
@@ -193,10 +120,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    super.dispose();
+  // Navigate to profile sections.
+  void _openSection(String route) {
+    context.push(route);
   }
 
   @override
@@ -248,12 +174,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // Profile screen UI.
+  // Profile overview.
   Widget _buildProfile() {
     final email = _profile?['email']?.toString() ?? '';
-
     final uid = _profile?['uid']?.toString() ?? '';
-
     final name = _profile?['name']?.toString() ?? '';
 
     return RefreshIndicator(
@@ -261,6 +185,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          const SizedBox(height: 12),
+
           // Profile avatar.
           Center(
             child: CircleAvatar(
@@ -279,7 +205,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           // User name.
           Center(
             child: Text(
-              name,
+              name.isEmpty ? 'User' : name,
+              textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
           ),
@@ -290,25 +217,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Center(
             child: Text(
               email,
+              textAlign: TextAlign.center,
               style: TextStyle(fontSize: 15, color: Colors.grey[700]),
             ),
           ),
 
           const SizedBox(height: 28),
 
-          _sectionTitle('Personal Information'),
+          _sectionTitle('Account'),
 
           Card(
             child: Column(
               children: [
-                ListTile(
-                  leading: const Icon(Icons.person_outline),
-                  title: const Text('Full Name'),
-                  subtitle: Text(name),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.edit),
-                    onPressed: _isSaving ? null : _editName,
-                  ),
+                _profileTile(
+                  icon: Icons.person_outline,
+                  title: 'Personal Information',
+                  subtitle: 'Manage your account details',
+                  route: '/profile/personal',
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -320,7 +245,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
+
+          _sectionTitle('Health & Emergency'),
+
+          Card(
+            child: Column(
+              children: [
+                _profileTile(
+                  icon: Icons.health_and_safety_outlined,
+                  title: 'Health Information',
+                  subtitle: 'View your health profile',
+                  route: '/profile/health',
+                ),
+                const Divider(height: 1),
+                _profileTile(
+                  icon: Icons.contact_emergency_outlined,
+                  title: 'Emergency Contacts',
+                  subtitle: 'Manage emergency contact details',
+                  route: '/profile/emergency-contacts',
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          _sectionTitle('App & Account Settings'),
+
+          Card(
+            child: Column(
+              children: [
+                _profileTile(
+                  icon: Icons.tune_outlined,
+                  title: 'Preferences',
+                  subtitle: 'Language and accessibility settings',
+                  route: '/profile/preferences',
+                ),
+                const Divider(height: 1),
+                _profileTile(
+                  icon: Icons.security_outlined,
+                  title: 'Security',
+                  subtitle: 'Account security information',
+                  route: '/profile/security',
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
 
           _sectionTitle('Account Information'),
 
@@ -336,44 +309,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
 
-          const SizedBox(height: 20),
-
-          _sectionTitle('Emergency Contacts'),
-
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                'Emergency contact management will be added in the next step.',
-                style: TextStyle(color: Colors.grey[700]),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
 
           const AvSafetyDisclaimer(),
 
           const SizedBox(height: 24),
 
-          // Save button.
-          if (_isSaving)
-            const Center(child: CircularProgressIndicator())
-          else
-            ElevatedButton.icon(
-              onPressed: _saveProfile,
-              icon: const Icon(Icons.save),
-              label: const Text('Save Profile'),
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 52),
-              ),
-            ),
-
-          const SizedBox(height: 12),
-
           // Logout button.
           OutlinedButton.icon(
-            onPressed: _isSaving ? null : _logout,
+            onPressed: _logout,
             icon: const Icon(Icons.logout, color: Colors.red),
             label: const Text('Logout', style: TextStyle(color: Colors.red)),
             style: OutlinedButton.styleFrom(
@@ -381,9 +325,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
 
-          const SizedBox(height: 30),
+          const SizedBox(height: 20),
         ],
       ),
+    );
+  }
+
+  // Reusable profile navigation tile.
+  Widget _profileTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required String route,
+  }) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => _openSection(route),
     );
   }
 
@@ -394,63 +354,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title,
         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
       ),
-    );
-  }
-}
-
-// Separate dialog widget to manage TextEditingController lifecycle.
-class _EditNameDialog extends StatefulWidget {
-  final String initialName;
-
-  const _EditNameDialog({required this.initialName});
-
-  @override
-  State<_EditNameDialog> createState() => _EditNameDialogState();
-}
-
-class _EditNameDialogState extends State<_EditNameDialog> {
-  late final TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _controller = TextEditingController(text: widget.initialName);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Edit Name'),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        textCapitalization: TextCapitalization.words,
-        decoration: const InputDecoration(
-          labelText: 'Full name',
-          border: OutlineInputBorder(),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () {
-            Navigator.pop(context);
-          },
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          onPressed: () {
-            Navigator.pop(context, _controller.text.trim());
-          },
-          child: const Text('Save'),
-        ),
-      ],
     );
   }
 }
