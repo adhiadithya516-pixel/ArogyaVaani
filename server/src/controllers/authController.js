@@ -81,7 +81,6 @@ const register = async (req, res) => {
       success: true,
       data: { profile },
     });
-
   } catch (error) {
     // Remove Auth account if Firestore profile creation fails
     if (userRecord) {
@@ -139,7 +138,6 @@ const getProfile = async (req, res) => {
       success: true,
       data: { profile: userDoc.data() },
     });
-
   } catch (error) {
     console.error("Get profile error:", error.message);
 
@@ -157,6 +155,7 @@ const getProfile = async (req, res) => {
 const updateProfile = async (req, res) => {
   const { name, emergencyContacts } = req.body;
 
+  // Validate that at least one field is provided
   if (name === undefined && emergencyContacts === undefined) {
     return res.status(400).json({
       success: false,
@@ -167,6 +166,7 @@ const updateProfile = async (req, res) => {
     });
   }
 
+  // Validate emergency contacts
   if (
     emergencyContacts !== undefined &&
     !Array.isArray(emergencyContacts)
@@ -182,6 +182,7 @@ const updateProfile = async (req, res) => {
 
   const updates = {};
 
+  // Validate name
   if (name !== undefined) {
     if (typeof name !== "string" || !name.trim()) {
       return res.status(400).json({
@@ -196,6 +197,7 @@ const updateProfile = async (req, res) => {
     updates.name = name.trim();
   }
 
+  // Add emergency contacts to update
   if (emergencyContacts !== undefined) {
     updates.emergencyContacts = emergencyContacts;
   }
@@ -219,6 +221,15 @@ const updateProfile = async (req, res) => {
       });
     }
 
+    // Update Firebase Authentication display name
+    // when the profile name changes.
+    if (updates.name !== undefined) {
+      await adminAuth.updateUser(req.user.uid, {
+        displayName: updates.name,
+      });
+    }
+
+    // Update Firestore profile
     await userRef.update(updates);
 
     const updatedDoc = await userRef.get();
@@ -227,7 +238,6 @@ const updateProfile = async (req, res) => {
       success: true,
       data: { profile: updatedDoc.data() },
     });
-
   } catch (error) {
     console.error("Update profile error:", error.message);
 
