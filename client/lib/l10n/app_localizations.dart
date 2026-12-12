@@ -62,7 +62,8 @@ import 'app_localizations_kn.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,7 +71,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -82,17 +84,18 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('kn')
+    Locale('kn'),
   ];
 
   /// No description provided for @appTitle.
@@ -142,6 +145,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan or check your tablets'**
   String get medicineSubtitle;
+
+  /// No description provided for @medicineInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a clear photo of the medicine package or choose an image.'**
+  String get medicineInstruction;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take Photo'**
+  String get takePhoto;
+
+  /// No description provided for @chooseImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from Gallery'**
+  String get chooseImage;
+
+  /// No description provided for @identifyMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'Identify Medicine'**
+  String get identifyMedicine;
+
+  /// No description provided for @identifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Identifying…'**
+  String get identifying;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Again'**
+  String get retry;
+
+  /// No description provided for @medicineIdentified.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine identified'**
+  String get medicineIdentified;
+
+  /// No description provided for @medicineUncertain.
+  ///
+  /// In en, this message translates to:
+  /// **'Identification is inconclusive. We cannot confirm what this medicine is. Please check the package or ask a pharmacist.'**
+  String get medicineUncertain;
+
+  /// No description provided for @notMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'This image does not appear to show medicine. Please choose a clear photo of a medicine package.'**
+  String get notMedicine;
+
+  String get medicineDisclaimer;
+  String get medicineHistory;
+  String get historyEmpty;
+  String get historyError;
+  String get refresh;
+  String get readAloud;
+  String get stopReading;
+  String get voiceUnavailable;
+  String get imageReadError;
+  String get imagePickerError;
+  String get medicineErrorAuth;
+  String get medicineErrorImage;
+  String get medicineErrorUpload;
+  String get medicineErrorTimeout;
+  String get medicineErrorConnection;
+  String get medicineErrorResponse;
+  String get medicineErrorService;
 
   /// No description provided for @labReports.
   ///
@@ -204,7 +279,8 @@ abstract class AppLocalizations {
   String get safetyDisclaimer;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -213,25 +289,26 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'kn'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['en', 'kn'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
-
-
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'en': return AppLocalizationsEn();
-    case 'kn': return AppLocalizationsKn();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'kn':
+      return AppLocalizationsKn();
   }
 
   throw FlutterError(
     'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.'
+    'that was used.',
   );
 }
