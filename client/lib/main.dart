@@ -7,6 +7,7 @@ import 'config/theme.dart';
 import 'firebase_options.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/language_provider.dart';
+import 'providers/medicine_provider.dart';
 import 'providers/voice_provider.dart';
 
 Future<void> main() async {
@@ -17,6 +18,7 @@ Future<void> main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => LanguageProvider()),
         ChangeNotifierProvider(create: (_) => VoiceProvider()),
+        ChangeNotifierProvider(create: (_) => MedicineProvider()),
       ],
       child: const ArogyaVaniApp(),
     ),

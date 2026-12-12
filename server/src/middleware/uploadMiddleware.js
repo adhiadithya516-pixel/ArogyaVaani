@@ -51,8 +51,8 @@ function hasValidImageSignature(buffer, mimetype) {
     );
 }
 
-const uploadSingleImage = (req, res, next) => {
-    upload.single("image")(req, res, (error) => {
+const handleSingleImageUpload = (fieldName, req, res, next) => {
+    upload.single(fieldName)(req, res, (error) => {
         if (error) {
             if (error.code === "LIMIT_FILE_SIZE") {
                 return res.status(413).json({
@@ -79,7 +79,7 @@ const uploadSingleImage = (req, res, next) => {
                     success: false,
                     error: {
                         code: "INVALID_FILE_FIELD",
-                        message: "Upload exactly one image using the field 'image'.",
+                        message: `Upload exactly one image using the field '${fieldName}'.`,
                     },
                 });
             }
@@ -117,6 +117,13 @@ const uploadSingleImage = (req, res, next) => {
     });
 };
 
+const uploadSingleImage = (req, res, next) =>
+    handleSingleImageUpload("image", req, res, next);
+
+const uploadSingleMedicineImage = (req, res, next) =>
+    handleSingleImageUpload("file", req, res, next);
+
 module.exports = {
     uploadSingleImage,
+    uploadSingleMedicineImage,
 };

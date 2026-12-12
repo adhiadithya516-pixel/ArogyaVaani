@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../screens/dashboard_screen.dart';
+import '../screens/medicine_screen.dart';
 import '../screens/onboarding_screen.dart';
 import '../screens/splash_screen.dart';
 import '../widgets/common/av_app_bar.dart';
@@ -23,11 +24,7 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/medicine',
-      builder: (context, state) => const _ModulePlaceholderScreen(
-        title: 'Medicine Guide',
-        tabIndex: 2,
-        description: 'Member 3 Smart Medicine Identification module will mount here.',
-      ),
+      builder: (context, state) => const MedicineScreen(),
     ),
     GoRoute(
       path: '/symptoms',
