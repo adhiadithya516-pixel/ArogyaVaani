@@ -5,6 +5,16 @@ const { geminiVisionModel } = require("./geminiService");
 const SUPPORTED_MIME_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 const ALLOWED_STATUSES = ["Normal", "High", "Low", "Needs Review"];
 
+/**
+ * OCR Language Scope:
+ * Local Tesseract.js OCR currently runs with the English (`eng`) traineddata model
+ * for English-printed lab reports. Handwritten or Kannada-script source documents
+ * are NOT claimed as supported by local Tesseract OCR; instead, the original
+ * image/PDF is passed directly to Gemini multimodal inspection while generating
+ * simplified explanations in both English and Kannada.
+ */
+const OCR_SOURCE_LANGUAGE = "eng";
+
 function createReportError(message, code, statusCode = 400) {
   const err = new Error(message);
   err.code = code;
@@ -17,15 +27,23 @@ async function extractTextFromImage(buffer) {
     throw createReportError("Report image buffer is empty.", "MISSING_REPORT_FILE", 400);
   }
 
-  const worker = await createWorker("eng");
+  const worker = await createWorker(OCR_SOURCE_LANGUAGE);
   try {
     const {
       data: { text, confidence },
     } = await worker.recognize(buffer);
 
+    const rawText = (text || "").trim();
+    const validConfidence =
+      typeof confidence === "number" && Number.isFinite(confidence) && confidence >= 0
+        ? Math.min(100, Math.max(0, Math.round(confidence)))
+        : null;
+
     return {
-      rawText: (text || "").trim(),
-      confidence: typeof confidence === "number" ? Math.round(confidence) : 0,
+      rawText,
+      confidence: rawText.length > 0 ? validConfidence : null,
+      ocrLanguage: OCR_SOURCE_LANGUAGE,
+      extractionMethod: "tesseract-eng",
     };
   } catch (error) {
     throw createReportError(
@@ -46,9 +64,12 @@ async function extractTextFromPdf(buffer) {
   try {
     const parsed = await pdfParse(buffer);
     const rawText = (parsed?.text || "").trim();
+    // Embedded PDF text extraction does not produce a character-level OCR confidence score.
     return {
       rawText,
-      confidence: rawText.length > 0 ? 95 : 0,
+      confidence: null,
+      ocrLanguage: OCR_SOURCE_LANGUAGE,
+      extractionMethod: "pdf-parse",
     };
   } catch (error) {
     throw createReportError(
@@ -134,6 +155,16 @@ function validateLanguageSection(section, langName) {
     );
   }
 
+  for (const step of section.nextSteps) {
+    if (typeof step !== "string" || !step.trim()) {
+      throw createReportError(
+        `Gemini response contains empty nextStep in ${langName}.`,
+        "INVALID_AI_RESPONSE",
+        502
+      );
+    }
+  }
+
   if (typeof section.disclaimer !== "string" || !section.disclaimer.trim()) {
     throw createReportError(
       `Gemini response missing ${langName}.disclaimer.`,
@@ -155,6 +186,14 @@ function validateSimplifiedReport(parsed) {
   validateLanguageSection(parsed.english, "english");
   validateLanguageSection(parsed.kannada, "kannada");
 
+  if (parsed.english.keyFindings.length !== parsed.kannada.keyFindings.length) {
+    throw createReportError(
+      "Gemini response English and Kannada keyFindings count mismatch.",
+      "INVALID_AI_RESPONSE",
+      502
+    );
+  }
+
   return parsed;
 }
 
@@ -171,15 +210,14 @@ async function simplifyMedicalReport({ rawText, buffer, mimetype }) {
 Analyze the attached medical report (${mimetype === "application/pdf" ? "PDF document" : "image"}) and the extracted text below.
 
 Strict Medical Accuracy Rules:
-1. NEVER invent medical test values, units, or reference ranges.
-2. Preserve exact measurements and units exactly as shown in the original report.
-3. Use the laboratory's reference ranges shown on the report when available.
-4. If any value, unit, or label is unclear, smudged, or unreadable, mark its value or status as "Needs Review".
-5. Ensure the English and Kannada summaries and keyFindings preserve identical numerical values and statuses.
-6. NEVER diagnose diseases or conditions, NEVER recommend starting/stopping/changing medications or treatments, and avoid falsely reassuring statements.
-7. Always advise consulting a qualified doctor for any abnormal, borderline, or unclear findings.
+1. NEVER invent, estimate, or alter medical test values, units, or reference ranges.
+2. Preserve exact numerical measurements, units, and printed reference ranges verbatim from the original report.
+3. If any value, unit, reference range, or label is unclear, smudged, or missing, set its value or status to "Needs Review" instead of guessing.
+4. Ensure the English and Kannada keyFindings arrays contain the exact same number of items with identical numerical values, units, and statuses.
+5. NEVER diagnose diseases or medical conditions, and NEVER advise starting, stopping, or changing any medication, dosage, or treatment.
+6. Always recommend discussing the report with a qualified doctor.
 
-Extracted Report Text:
+Extracted Report Text (English OCR / PDF text layer):
 """
 ${rawText || "(No machine-readable text extracted; inspect the attached document directly)"}
 """
@@ -192,7 +230,7 @@ Return ONLY valid JSON (no markdown fences) with this exact structure:
     "keyFindings": [
       {
         "parameter": "Test or marker name",
-        "value": "Exact measured value with unit as printed (or 'Needs Review' if unclear)",
+        "value": "Exact measured value with unit and reference range if printed (or 'Needs Review' if unclear)",
         "status": "Normal | High | Low | Needs Review",
         "explanation": "One simple, non-diagnostic sentence explaining what this parameter measures"
       }
@@ -205,7 +243,7 @@ Return ONLY valid JSON (no markdown fences) with this exact structure:
     "keyFindings": [
       {
         "parameter": "Test name in Kannada (with English term in brackets)",
-        "value": "Exact same measured value and unit as English",
+        "value": "Exact same measured value, unit, and reference range as English",
         "status": "Normal | High | Low | Needs Review",
         "explanation": "Simple Kannada explanation matching the English meaning"
       }
@@ -274,6 +312,7 @@ Return ONLY valid JSON (no markdown fences) with this exact structure:
 
 module.exports = {
   SUPPORTED_MIME_TYPES,
+  OCR_SOURCE_LANGUAGE,
   extractTextFromImage,
   extractTextFromPdf,
   extractReportText,

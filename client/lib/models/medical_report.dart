@@ -1,4 +1,4 @@
-﻿class ReportFinding {
+class ReportFinding {
   final String parameter;
   final String value;
   final String status;
@@ -35,14 +35,18 @@ class LocalizedReportContent {
   });
 
   factory LocalizedReportContent.fromJson(Map<String, dynamic> json) {
-    final findingsList = (json['keyFindings'] as List<dynamic>? ?? [])
-        .whereType<Map<String, dynamic>>()
-        .map(ReportFinding.fromJson)
-        .toList();
+    final rawFindings = json['keyFindings'];
+    final findingsList = rawFindings is List
+        ? rawFindings
+            .whereType()
+            .map((e) => ReportFinding.fromJson(Map<String, dynamic>.from(e)))
+            .toList()
+        : List<ReportFinding>.empty();
 
-    final stepsList = (json['nextSteps'] as List<dynamic>? ?? [])
-        .map((item) => item.toString())
-        .toList();
+    final rawSteps = json['nextSteps'];
+    final stepsList = rawSteps is List
+        ? rawSteps.map((item) => item.toString()).toList()
+        : List<String>.empty();
 
     return LocalizedReportContent(
       summary: json['summary']?.toString() ?? '',
@@ -60,7 +64,7 @@ class MedicalReport {
   final String mimeType;
   final String? filePath;
   final String? signedUrl;
-  final int ocrConfidence;
+  final int? ocrConfidence;
   final LocalizedReportContent english;
   final LocalizedReportContent kannada;
   final String createdAt;
@@ -73,7 +77,7 @@ class MedicalReport {
     this.mimeType = 'image/jpeg',
     this.filePath,
     this.signedUrl,
-    required this.ocrConfidence,
+    this.ocrConfidence,
     required this.english,
     required this.kannada,
     required this.createdAt,
@@ -82,10 +86,40 @@ class MedicalReport {
 
   bool get isPdf => mimeType.toLowerCase() == 'application/pdf';
 
+  String get fileTypeLabel {
+    final lower = mimeType.toLowerCase();
+    if (lower == 'application/pdf') return 'PDF';
+    if (lower == 'image/png') return 'PNG';
+    return 'JPEG';
+  }
+
+  String get formattedDate {
+    if (createdAt.isEmpty) return 'Unknown date';
+    final parsed = DateTime.tryParse(createdAt)?.toLocal();
+    if (parsed == null) return createdAt;
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final day = parsed.day.toString().padLeft(2, '0');
+    final month = months[parsed.month - 1];
+    final year = parsed.year;
+    final hour = parsed.hour.toString().padLeft(2, '0');
+    final minute = parsed.minute.toString().padLeft(2, '0');
+    return '$day $month $year, $hour:$minute';
+  }
+
   factory MedicalReport.fromJson(
     Map<String, dynamic> json, {
     bool isDemo = false,
   }) {
+    final engMap = json['english'] is Map
+        ? Map<String, dynamic>.from(json['english'] as Map)
+        : Map<String, dynamic>.identity();
+    final knMap = json['kannada'] is Map
+        ? Map<String, dynamic>.from(json['kannada'] as Map)
+        : Map<String, dynamic>.identity();
+
     return MedicalReport(
       id: json['id']?.toString() ?? '',
       reportTitle: json['reportTitle']?.toString() ?? 'Medical Report',
@@ -93,13 +127,9 @@ class MedicalReport {
       mimeType: json['mimeType']?.toString() ?? 'image/jpeg',
       filePath: json['filePath']?.toString(),
       signedUrl: json['signedUrl']?.toString(),
-      ocrConfidence: (json['ocrConfidence'] as num?)?.toInt() ?? 0,
-      english: LocalizedReportContent.fromJson(
-        (json['english'] as Map<String, dynamic>?) ?? {},
-      ),
-      kannada: LocalizedReportContent.fromJson(
-        (json['kannada'] as Map<String, dynamic>?) ?? {},
-      ),
+      ocrConfidence: (json['ocrConfidence'] as num?)?.toInt(),
+      english: LocalizedReportContent.fromJson(engMap),
+      kannada: LocalizedReportContent.fromJson(knMap),
       createdAt: json['createdAt']?.toString() ?? '',
       isDemo: isDemo,
     );

@@ -1,50 +1,48 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import '../models/medical_report.dart';
+import 'api_service.dart';
 
 class ReportApiService {
-  static const String baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://localhost:5000',
-  );
+  final ApiService _sharedApi;
+  final FirebaseAuth _auth;
+
+  ReportApiService({ApiService? sharedApi, FirebaseAuth? auth})
+      : _sharedApi = sharedApi ?? ApiService(),
+        _auth = auth ?? FirebaseAuth.instance;
 
   static const Duration _requestTimeout = Duration(seconds: 45);
 
-  Future<String?> _getAuthToken() async {
-    try {
-      return await FirebaseAuth.instance.currentUser?.getIdToken();
-    } catch (_) {
-      return null;
+  /// Reuses Member 1's shared [ApiService.baseUrl] (`http://10.0.2.2:5000/api`).
+  String get apiBaseUrl => ApiService.baseUrl;
+
+  Future<String> _requireAuthToken() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw Exception('User is not authenticated. Please log in first.');
     }
+
+    final token = await user.getIdToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Unable to retrieve Firebase ID token.');
+    }
+
+    return token;
   }
 
-  Map<String, dynamic> _decodeJsonObject(String rawBody) {
-    try {
-      final decoded = jsonDecode(rawBody);
-      if (decoded is Map<String, dynamic>) {
-        return decoded;
-      }
-      throw const FormatException('Unexpected JSON root type');
-    } catch (_) {
-      throw Exception('Received an invalid response from the server.');
-    }
-  }
-
+  /// Uploads a JPEG, PNG, or PDF report using multipart field `file`.
   Future<MedicalReport> uploadReport({
     required Uint8List fileBytes,
     required String fileName,
     required String mimeType,
   }) async {
-    final token = await _getAuthToken();
-    if (token == null || token.isEmpty) {
-      throw Exception('Please log in before uploading a medical report.');
-    }
+    final token = await _requireAuthToken();
+    final uri = Uri.parse('$apiBaseUrl/reports/upload');
 
-    final uri = Uri.parse('$baseUrl/api/reports/upload');
     final request = http.MultipartRequest('POST', uri)
       ..headers['Authorization'] = 'Bearer $token'
       ..files.add(
@@ -59,110 +57,106 @@ class ReportApiService {
     try {
       final streamedResponse = await request.send().timeout(_requestTimeout);
       final response = await http.Response.fromStream(streamedResponse);
-      final decoded = _decodeJsonObject(response.body);
+      final decoded = _decodeResponse(response);
 
       if (response.statusCode != 201 || decoded['success'] != true) {
-        final message = decoded['error']?['message']?.toString() ??
-            'Failed to analyze medical report.';
-        throw Exception(message);
+        throw Exception(
+          _extractErrorMessage(decoded, 'Failed to analyze medical report.'),
+        );
       }
 
       final reportJson = decoded['report'];
-      if (reportJson is! Map<String, dynamic>) {
+      if (reportJson is! Map) {
         throw Exception('Malformed report payload received from server.');
       }
 
-      return MedicalReport.fromJson(reportJson);
+      return MedicalReport.fromJson(Map<String, dynamic>.from(reportJson));
     } on TimeoutException {
       throw Exception('Upload timed out. Please check your connection and retry.');
     }
   }
 
+  /// Fetches saved reports for the authenticated user via shared [ApiService.get].
   Future<List<MedicalReport>> fetchUserReports() async {
-    final token = await _getAuthToken();
-    if (token == null || token.isEmpty) {
+    if (_auth.currentUser == null) {
       return [];
     }
 
-    final uri = Uri.parse('$baseUrl/api/reports');
     try {
-      final response = await http.get(
-        uri,
-        headers: {'Authorization': 'Bearer $token'},
-      ).timeout(_requestTimeout);
-
-      final decoded = _decodeJsonObject(response.body);
-      if (response.statusCode != 200 || decoded['success'] != true) {
-        final message = decoded['error']?['message']?.toString() ??
-            'Failed to load saved reports.';
-        throw Exception(message);
-      }
-
+      final decoded = await _sharedApi.get('/reports').timeout(_requestTimeout);
       final list = decoded['reports'];
       if (list is! List) return [];
 
       return list
-          .whereType<Map<String, dynamic>>()
-          .map(MedicalReport.fromJson)
+          .whereType()
+          .map((e) => MedicalReport.fromJson(Map<String, dynamic>.from(e)))
           .toList();
     } on TimeoutException {
       throw Exception('Timed out while loading saved reports.');
     }
   }
 
+  /// Fetches a single report with a fresh 60-second signed URL via shared [ApiService.get].
   Future<MedicalReport> fetchReportWithFreshSignedUrl(String reportId) async {
-    final token = await _getAuthToken();
-    if (token == null || token.isEmpty) {
-      throw Exception('Please log in to view your original report.');
-    }
-
-    final uri = Uri.parse('$baseUrl/api/reports/$reportId');
     try {
-      final response = await http.get(
-        uri,
-        headers: {'Authorization': 'Bearer $token'},
-      ).timeout(_requestTimeout);
-
-      final decoded = _decodeJsonObject(response.body);
-      if (response.statusCode != 200 || decoded['success'] != true) {
-        final message = decoded['error']?['message']?.toString() ??
-            'Failed to generate secure download link.';
-        throw Exception(message);
-      }
+      final decoded = await _sharedApi
+          .get('/reports/$reportId')
+          .timeout(_requestTimeout);
 
       final reportJson = decoded['report'];
-      if (reportJson is! Map<String, dynamic>) {
+      if (reportJson is! Map) {
         throw Exception('Malformed report detail payload received.');
       }
 
-      return MedicalReport.fromJson(reportJson);
+      return MedicalReport.fromJson(Map<String, dynamic>.from(reportJson));
     } on TimeoutException {
       throw Exception('Timed out while refreshing secure document link.');
     }
   }
 
+  /// Deletes a report from Supabase Storage and Firestore.
   Future<void> deleteReport(String reportId) async {
-    final token = await _getAuthToken();
-    if (token == null || token.isEmpty) {
-      throw Exception('Please log in before deleting a report.');
-    }
+    final token = await _requireAuthToken();
+    final uri = Uri.parse('$apiBaseUrl/reports/$reportId');
 
-    final uri = Uri.parse('$baseUrl/api/reports/$reportId');
     try {
       final response = await http.delete(
         uri,
-        headers: {'Authorization': 'Bearer $token'},
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
       ).timeout(_requestTimeout);
 
-      final decoded = _decodeJsonObject(response.body);
+      final decoded = _decodeResponse(response);
       if (response.statusCode != 200 || decoded['success'] != true) {
-        final message = decoded['error']?['message']?.toString() ??
-            'Failed to delete medical report.';
-        throw Exception(message);
+        throw Exception(
+          _extractErrorMessage(decoded, 'Failed to delete medical report.'),
+        );
       }
     } on TimeoutException {
       throw Exception('Timed out while deleting report.');
     }
+  }
+
+  Map<String, dynamic> _decodeResponse(http.Response response) {
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
+      throw const FormatException('Unexpected JSON structure');
+    } catch (_) {
+      throw Exception('Received an invalid response from the server.');
+    }
+  }
+
+  String _extractErrorMessage(Map<String, dynamic> decoded, String fallback) {
+    final error = decoded['error'];
+    if (error is Map && error['message'] is String) {
+      return error['message'] as String;
+    }
+    return fallback;
   }
 
   MedicalReport getSampleDemoReport() {

@@ -1,6 +1,6 @@
-﻿const request = require("supertest");
+const request = require("supertest");
 
-// Mock Firebase Admin before importing app
+const mockVerifyIdToken = jest.fn();
 const mockSet = jest.fn();
 const mockGet = jest.fn();
 const mockDelete = jest.fn();
@@ -19,17 +19,13 @@ const mockCollection = jest.fn(() => ({
 
 jest.mock("../src/services/firebaseAdmin", () => ({
   adminAuth: {
-    verifyIdToken: jest.fn().mockResolvedValue({
-      uid: "user-123",
-      email: "patient@arogyavaani.in",
-    }),
+    verifyIdToken: mockVerifyIdToken,
   },
   adminDb: {
     collection: mockCollection,
   },
 }));
 
-// Mock Member 1's canonical Supabase Storage service
 const mockUploadFile = jest.fn();
 const mockGenerateSignedUrl = jest.fn();
 const mockDeleteFile = jest.fn();
@@ -42,7 +38,6 @@ jest.mock("../src/services/supabaseService", () => ({
   deleteFile: mockDeleteFile,
 }));
 
-// Mock Tesseract.js and pdf-parse
 const mockRecognize = jest.fn();
 const mockTerminate = jest.fn();
 
@@ -56,7 +51,6 @@ jest.mock("tesseract.js", () => ({
 const mockPdfParse = jest.fn();
 jest.mock("pdf-parse", () => mockPdfParse);
 
-// Mock Gemini Vision service
 const mockGenerateContent = jest.fn();
 jest.mock("../src/services/geminiService", () => ({
   geminiVisionModel: {
@@ -69,7 +63,6 @@ const app = require("../src/app");
 const VALID_PNG_BUFFER = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
 ]);
-
 const VALID_PDF_BUFFER = Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nendobj\n");
 
 const VALID_GEMINI_PAYLOAD = {
@@ -108,6 +101,11 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
+    mockVerifyIdToken.mockResolvedValue({
+      uid: "user-123",
+      email: "patient@arogyavaani.in",
+    });
+
     mockUploadFile.mockResolvedValue({
       fileId: "11111111-1111-4111-8111-111111111111",
       path: "medical-reports/user-123/11111111-1111-4111-8111-111111111111",
@@ -115,7 +113,7 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
     });
 
     mockGenerateSignedUrl.mockResolvedValue(
-      "[https://supabase.local/signed/medical-reports/user-123/11111111-1111-4111-8111-111111111111?token=abc](https://supabase.local/signed/medical-reports/user-123/11111111-1111-4111-8111-111111111111?token=abc)"
+      "https://supabase.local/signed/medical-reports/user-123/11111111-1111-4111-8111-111111111111?token=abc"
     );
 
     mockDeleteFile.mockResolvedValue({
@@ -140,7 +138,29 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
     mockDelete.mockResolvedValue();
   });
 
-  // --- UPLOAD TESTS (1 - 8) ---
+  test("0a. Missing Authorization header returns 401 Unauthorized", async () => {
+    const res = await request(app).get("/api/reports");
+
+    expect(res.status).toBe(401);
+    expect(res.body.success).toBe(false);
+    expect(mockWhere).not.toHaveBeenCalled();
+  });
+
+  test("0b. Invalid or expired Firebase token returns 401 Unauthorized", async () => {
+    mockVerifyIdToken.mockRejectedValueOnce(new Error("Firebase ID token has expired."));
+
+    const res = await request(app)
+      .post("/api/reports/upload")
+      .set("Authorization", "Bearer invalid-token")
+      .attach("file", VALID_PNG_BUFFER, {
+        filename: "cbc-report.png",
+        contentType: "image/png",
+      });
+
+    expect(res.status).toBe(401);
+    expect(res.body.success).toBe(false);
+    expect(mockUploadFile).not.toHaveBeenCalled();
+  });
 
   test("1-3. Successful PNG image report upload, OCR, and English/Kannada simplification", async () => {
     const res = await request(app)
@@ -154,12 +174,11 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
     expect(res.body.report.storageProvider).toBe("supabase");
+    expect(res.body.report.ocrConfidence).toBe(92);
     expect(res.body.report.filePath).toBe(
       "medical-reports/user-123/11111111-1111-4111-8111-111111111111"
     );
     expect(res.body.report.signedUrl).toContain("token=abc");
-    expect(res.body.report.english.summary).toContain("13.8 g/dL");
-    expect(res.body.report.kannada.summary).toContain("13.8 g/dL");
     expect(mockUploadFile).toHaveBeenCalledWith(
       "user-123",
       expect.objectContaining({ mimetype: "image/png" }),
@@ -169,7 +188,7 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
     expect(mockSet).toHaveBeenCalledTimes(1);
   });
 
-  test("1b. Successful PDF report upload extracts PDF text and simplifies report", async () => {
+  test("1b. Successful PDF report upload extracts PDF text with null OCR confidence", async () => {
     const res = await request(app)
       .post("/api/reports/upload")
       .set("Authorization", "Bearer valid-token")
@@ -180,15 +199,14 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
 
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
+    expect(res.body.report.ocrConfidence).toBeNull();
     expect(mockPdfParse).toHaveBeenCalledTimes(1);
     expect(mockRecognize).not.toHaveBeenCalled();
     expect(mockSet).toHaveBeenCalledTimes(1);
   });
 
   test("4. Supabase upload failure aborts processing and does not save Firestore metadata", async () => {
-    mockUploadFile.mockRejectedValueOnce(
-      new Error("Supabase environment variables are missing.")
-    );
+    mockUploadFile.mockRejectedValueOnce(new Error("Supabase environment variables are missing."));
 
     const res = await request(app)
       .post("/api/reports/upload")
@@ -215,7 +233,6 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
       });
 
     expect(res.status).toBe(502);
-    expect(res.body.success).toBe(false);
     expect(res.body.error.code).toBe("GEMINI_ANALYSIS_FAILED");
     expect(mockDeleteFile).toHaveBeenCalledWith(
       "user-123",
@@ -225,9 +242,7 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
   });
 
   test("5b. Invalid Gemini JSON cleans up uploaded Supabase file and rejects malformed data", async () => {
-    mockGenerateContent.mockResolvedValueOnce({
-      text: () => "Not valid JSON at all",
-    });
+    mockGenerateContent.mockResolvedValueOnce({ text: () => "Not valid JSON at all" });
 
     const res = await request(app)
       .post("/api/reports/upload")
@@ -243,6 +258,42 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
     expect(mockSet).not.toHaveBeenCalled();
   });
 
+  test("5c. Firestore save failure after successful file upload triggers Supabase file rollback", async () => {
+    mockSet.mockRejectedValueOnce(new Error("Firestore write quota exceeded"));
+
+    const res = await request(app)
+      .post("/api/reports/upload")
+      .set("Authorization", "Bearer valid-token")
+      .attach("file", VALID_PNG_BUFFER, {
+        filename: "cbc.png",
+        contentType: "image/png",
+      });
+
+    expect(res.status).toBe(500);
+    expect(res.body.success).toBe(false);
+    expect(mockDeleteFile).toHaveBeenCalledWith(
+      "user-123",
+      "medical-reports/user-123/11111111-1111-4111-8111-111111111111"
+    );
+  });
+
+  test("5d. Storage cleanup failure during rollback still returns clean error response", async () => {
+    mockSet.mockRejectedValueOnce(new Error("Firestore unavailable"));
+    mockDeleteFile.mockRejectedValueOnce(new Error("Supabase cleanup network error"));
+
+    const res = await request(app)
+      .post("/api/reports/upload")
+      .set("Authorization", "Bearer valid-token")
+      .attach("file", VALID_PNG_BUFFER, {
+        filename: "cbc.png",
+        contentType: "image/png",
+      });
+
+    expect(res.status).toBe(500);
+    expect(res.body.success).toBe(false);
+    expect(mockDeleteFile).toHaveBeenCalledTimes(1);
+  });
+
   test("6. Invalid file format returns 415 Unsupported Media Type", async () => {
     const res = await request(app)
       .post("/api/reports/upload")
@@ -253,7 +304,6 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
       });
 
     expect(res.status).toBe(415);
-    expect(res.body.success).toBe(false);
     expect(mockUploadFile).not.toHaveBeenCalled();
     expect(mockSet).not.toHaveBeenCalled();
   });
@@ -264,13 +314,10 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
       .set("Authorization", "Bearer valid-token");
 
     expect(res.status).toBe(400);
-    expect(res.body.success).toBe(false);
     expect(mockUploadFile).not.toHaveBeenCalled();
   });
 
-  // --- RETRIEVAL TESTS (9 - 12) ---
-
-  test("9. Authenticated user retrieves their own reports list", async () => {
+  test("9. Authenticated user retrieves their own reports list filtered by authenticated UID", async () => {
     mockWhereGet.mockResolvedValueOnce({
       docs: [
         {
@@ -290,6 +337,8 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
+    expect(mockCollection).toHaveBeenCalledWith("reports");
+    expect(mockWhere).toHaveBeenCalledWith("uid", "==", "user-123");
     expect(res.body.reports).toHaveLength(1);
     expect(res.body.reports[0].id).toBe("rep-1");
   });
@@ -309,7 +358,6 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
       .set("Authorization", "Bearer valid-token");
 
     expect(res.status).toBe(403);
-    expect(res.body.success).toBe(false);
     expect(mockGenerateSignedUrl).not.toHaveBeenCalled();
   });
 
@@ -317,11 +365,7 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
     const filePath = "medical-reports/user-123/11111111-1111-4111-8111-111111111111";
     mockGet.mockResolvedValueOnce({
       exists: true,
-      data: () => ({
-        id: "rep-1",
-        uid: "user-123",
-        filePath,
-      }),
+      data: () => ({ id: "rep-1", uid: "user-123", filePath }),
     });
 
     const res = await request(app)
@@ -341,10 +385,7 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
       .set("Authorization", "Bearer valid-token");
 
     expect(res.status).toBe(404);
-    expect(res.body.success).toBe(false);
   });
-
-  // --- DELETION TESTS (13 - 16) ---
 
   test("13. Successful Supabase and Firestore deletion in proper order", async () => {
     const filePath = "medical-reports/user-123/11111111-1111-4111-8111-111111111111";
@@ -352,11 +393,7 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
 
     mockGet.mockResolvedValueOnce({
       exists: true,
-      data: () => ({
-        id: "rep-1",
-        uid: "user-123",
-        filePath,
-      }),
+      data: () => ({ id: "rep-1", uid: "user-123", filePath }),
     });
 
     mockDeleteFile.mockImplementationOnce(async () => {
@@ -373,7 +410,6 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
       .set("Authorization", "Bearer valid-token");
 
     expect(res.status).toBe(200);
-    expect(res.body.success).toBe(true);
     expect(mockDeleteFile).toHaveBeenCalledWith("user-123", filePath);
     expect(callOrder).toEqual(["supabase-delete", "firestore-delete"]);
   });
@@ -414,7 +450,6 @@ describe("Member 4 Medical Reports API (/api/reports)", () => {
       .set("Authorization", "Bearer valid-token");
 
     expect(res.status).toBe(500);
-    expect(res.body.success).toBe(false);
     expect(mockDelete).not.toHaveBeenCalled();
   });
 

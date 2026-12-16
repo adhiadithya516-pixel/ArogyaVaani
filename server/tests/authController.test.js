@@ -4,6 +4,7 @@ const request = require("supertest");
 jest.mock("../src/services/firebaseAdmin", () => ({
   adminAuth: {
     createUser: jest.fn(),
+    updateUser: jest.fn(),
     deleteUser: jest.fn(),
   },
   adminDb: {
@@ -24,15 +25,23 @@ app.use(express.json());
 
 app.post("/register", register);
 
-app.get("/profile", (req, res, next) => {
-  req.user = { uid: "test-user-123" };
-  next();
-}, getProfile);
+app.get(
+  "/profile",
+  (req, res, next) => {
+    req.user = { uid: "test-user-123" };
+    next();
+  },
+  getProfile
+);
 
-app.put("/profile", (req, res, next) => {
-  req.user = { uid: "test-user-123" };
-  next();
-}, updateProfile);
+app.put(
+  "/profile",
+  (req, res, next) => {
+    req.user = { uid: "test-user-123" };
+    next();
+  },
+  updateProfile
+);
 
 describe("Authentication Controller", () => {
   let mockUserRef;
@@ -75,6 +84,7 @@ describe("Authentication Controller", () => {
       });
 
     expect(response.status).toBe(201);
+    expect(adminAuth.createUser).toHaveBeenCalled();
     expect(mockUserRef.set).toHaveBeenCalled();
   });
 
@@ -106,6 +116,8 @@ describe("Authentication Controller", () => {
     const response = await request(app).get("/profile");
 
     expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.data.profile.name).toBe("Test User");
   });
 
   test("should return 404 when profile does not exist", async () => {
@@ -128,7 +140,9 @@ describe("Authentication Controller", () => {
 
   test("should update the user's name successfully", async () => {
     mockUserRef.get
-      .mockResolvedValueOnce({ exists: true })
+      .mockResolvedValueOnce({
+        exists: true,
+      })
       .mockResolvedValueOnce({
         exists: true,
         data: () => ({
@@ -137,12 +151,30 @@ describe("Authentication Controller", () => {
         }),
       });
 
+    adminAuth.updateUser.mockResolvedValue({
+      uid: "test-user-123",
+      displayName: "Updated User",
+    });
+
     mockUserRef.update.mockResolvedValue();
 
     const response = await request(app)
       .put("/profile")
-      .send({ name: "Updated User" });
+      .send({
+        name: "Updated User",
+      });
 
     expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+
+    expect(adminAuth.updateUser).toHaveBeenCalledWith(
+      "test-user-123",
+      {
+        displayName: "Updated User",
+      }
+    );
+
+    expect(mockUserRef.update).toHaveBeenCalled();
+    expect(response.body.data.profile.name).toBe("Updated User");
   });
 });
