@@ -6,8 +6,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 class ApiService {
   // Android emulator: use 10.0.2.2 instead of localhost.
   // Physical device: replace this with your computer's LAN IP.
-  static const String baseUrl = 'http://10.0.2.2:5000/api';
-
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://10.0.2.2:5000/api',
+  );
   final FirebaseAuth _auth = FirebaseAuth.instance;
   // Public registration request (does not require an existing token).
   Future<Map<String, dynamic>> postPublic(

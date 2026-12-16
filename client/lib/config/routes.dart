@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../screens/health_information_screen.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/login_screen.dart';
 import '../screens/onboarding_screen.dart';
@@ -95,35 +96,32 @@ final GoRouter appRouter = GoRouter(
     // Medical Reports
     GoRoute(
       path: '/reports',
-      builder:
-          (context, state) => const _ModulePlaceholderScreen(
-            title: 'Lab Reports',
-            tabIndex: 1,
-            description: 'Member 4 Reports module will mount here.',
-          ),
+      builder: (context, state) => const _ModulePlaceholderScreen(
+        title: 'Lab Reports',
+        tabIndex: 1,
+        description: 'Member 4 Reports module will mount here.',
+      ),
     ),
 
     // Medicine Identification
     GoRoute(
       path: '/medicine',
-      builder:
-          (context, state) => const _ModulePlaceholderScreen(
-            title: 'Medicine Guide',
-            tabIndex: 2,
-            description:
-                'Member 3 Smart Medicine Identification module will mount here.',
-          ),
+      builder: (context, state) => const _ModulePlaceholderScreen(
+        title: 'Medicine Guide',
+        tabIndex: 2,
+        description:
+            'Member 3 Smart Medicine Identification module will mount here.',
+      ),
     ),
 
     // Symptom Checker
     GoRoute(
       path: '/symptoms',
-      builder:
-          (context, state) => const _ModulePlaceholderScreen(
-            title: 'Symptom Checker',
-            tabIndex: 3,
-            description: 'Symptoms guidance module will mount here.',
-          ),
+      builder: (context, state) => const _ModulePlaceholderScreen(
+        title: 'Symptom Checker',
+        tabIndex: 3,
+        description: 'Symptoms guidance module will mount here.',
+      ),
     ),
 
     // User Profile - Member 1
@@ -141,45 +139,37 @@ final GoRouter appRouter = GoRouter(
     // Health Information
     GoRoute(
       path: '/profile/health',
-      builder:
-          (context, state) => const ProfileSectionScreen(
-            title: 'Health Information',
-            description: 'View and manage your health profile.',
-            icon: Icons.health_and_safety_outlined,
-          ),
+      builder: (context, state) => const HealthInformationScreen(),
     ),
 
     // Emergency Contacts
     GoRoute(
       path: '/profile/emergency-contacts',
-      builder:
-          (context, state) => const ProfileSectionScreen(
-            title: 'Emergency Contacts',
-            description: 'Manage the people to contact during an emergency.',
-            icon: Icons.contact_emergency_outlined,
-          ),
+      builder: (context, state) => const ProfileSectionScreen(
+        title: 'Emergency Contacts',
+        description: 'Manage the people to contact during an emergency.',
+        icon: Icons.contact_emergency_outlined,
+      ),
     ),
 
     // Preferences
     GoRoute(
       path: '/profile/preferences',
-      builder:
-          (context, state) => const ProfileSectionScreen(
-            title: 'Preferences',
-            description: 'Manage your language and accessibility preferences.',
-            icon: Icons.tune_outlined,
-          ),
+      builder: (context, state) => const ProfileSectionScreen(
+        title: 'Preferences',
+        description: 'Manage your language and accessibility preferences.',
+        icon: Icons.tune_outlined,
+      ),
     ),
 
     // Security
     GoRoute(
       path: '/profile/security',
-      builder:
-          (context, state) => const ProfileSectionScreen(
-            title: 'Security',
-            description: 'Manage your account security.',
-            icon: Icons.security_outlined,
-          ),
+      builder: (context, state) => const ProfileSectionScreen(
+        title: 'Security',
+        description: 'Manage your account security.',
+        icon: Icons.security_outlined,
+      ),
     ),
   ],
 );
