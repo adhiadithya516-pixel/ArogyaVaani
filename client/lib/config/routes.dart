@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../screens/dashboard_screen.dart';
 import '../screens/login_screen.dart';
+import '../screens/medicine_screen.dart';
 import '../screens/onboarding_screen.dart';
 import '../screens/personal_information_screen.dart';
 import '../screens/profile_screen.dart';
@@ -34,17 +35,20 @@ class GoRouterRefreshStream extends ChangeNotifier {
   }
 }
 
-final GoRouter appRouter = GoRouter(
+GoRouter createAppRouter({
+  required Stream<dynamic> authStateChanges,
+  required bool Function() isAuthenticated,
+}) => GoRouter(
   initialLocation: '/splash',
 
   refreshListenable: GoRouterRefreshStream(
-    FirebaseAuth.instance.authStateChanges(),
+    authStateChanges,
   ),
 
   // Protect private routes.
   redirect: (context, state) {
     final location = state.matchedLocation;
-    final isAuthenticated = FirebaseAuth.instance.currentUser != null;
+    final authenticated = isAuthenticated();
 
     final isPublicRoute = [
       '/splash',
@@ -53,11 +57,11 @@ final GoRouter appRouter = GoRouter(
       '/register',
     ].contains(location);
 
-    if (!isAuthenticated && !isPublicRoute) {
+    if (!authenticated && !isPublicRoute) {
       return '/onboarding';
     }
 
-    if (isAuthenticated &&
+    if (authenticated &&
         (location == '/onboarding' ||
             location == '/login' ||
             location == '/register')) {
@@ -106,13 +110,7 @@ final GoRouter appRouter = GoRouter(
     // Medicine Identification
     GoRoute(
       path: '/medicine',
-      builder:
-          (context, state) => const _ModulePlaceholderScreen(
-            title: 'Medicine Guide',
-            tabIndex: 2,
-            description:
-                'Member 3 Smart Medicine Identification module will mount here.',
-          ),
+      builder: (context, state) => const MedicineScreen(),
     ),
 
     // Symptom Checker
@@ -182,6 +180,11 @@ final GoRouter appRouter = GoRouter(
           ),
     ),
   ],
+);
+
+final GoRouter appRouter = createAppRouter(
+  authStateChanges: FirebaseAuth.instance.authStateChanges(),
+  isAuthenticated: () => FirebaseAuth.instance.currentUser != null,
 );
 
 // Placeholder screen for modules not yet integrated.

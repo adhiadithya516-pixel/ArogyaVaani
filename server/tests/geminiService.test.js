@@ -154,4 +154,65 @@ describe("Gemini Service", () => {
 
         expect(mockGenerateContent).toHaveBeenCalledTimes(3);
     });
+
+    test("does not make an attempt when the signal is already aborted", async () => {
+        const controller = new AbortController();
+        controller.abort(new Error("request cancelled"));
+
+        await expect(geminiVisionModel.generateContent({
+            contents: "cancelled",
+            config: { abortSignal: controller.signal },
+        })).rejects.toThrow("request cancelled");
+        expect(mockGenerateContent).not.toHaveBeenCalled();
+    });
+
+    test("cancels a retry delay and never starts another attempt", async () => {
+        jest.useFakeTimers();
+        const controller = new AbortController();
+        const temporaryError = Object.assign(new Error("busy"), { status: 503 });
+        mockGenerateContent.mockRejectedValue(temporaryError);
+
+        const promise = geminiVisionModel.generateContent({
+            contents: "cancel during backoff",
+            config: { abortSignal: controller.signal },
+        });
+        // Let the first rejected attempt enter its retry wait.
+        await Promise.resolve();
+        await Promise.resolve();
+        controller.abort(new Error("request cancelled"));
+
+        await expect(promise).rejects.toThrow("request cancelled");
+        expect(mockGenerateContent).toHaveBeenCalledTimes(1);
+        expect(jest.getTimerCount()).toBe(0);
+    });
+
+    test("removes its abort listener after a retry delay completes", async () => {
+        jest.useFakeTimers();
+        const controller = new AbortController();
+        const addListener = jest.spyOn(controller.signal, "addEventListener");
+        const removeListener = jest.spyOn(controller.signal, "removeEventListener");
+        mockGenerateContent
+            .mockRejectedValueOnce(Object.assign(new Error("busy"), { status: 503 }))
+            .mockResolvedValueOnce({ text: "ok" });
+
+        const promise = geminiVisionModel.generateContent({
+            contents: "retry",
+            config: { abortSignal: controller.signal },
+        });
+        await jest.advanceTimersByTimeAsync(1000);
+        await expect(promise).resolves.toEqual({ text: "ok" });
+
+        expect(addListener).toHaveBeenCalledWith("abort", expect.any(Function), { once: true });
+        expect(removeListener).toHaveBeenCalledWith("abort", expect.any(Function));
+        expect(jest.getTimerCount()).toBe(0);
+    });
+
+    test("does not retry an SDK cancellation error", async () => {
+        const abortError = Object.assign(new Error("aborted"), { name: "AbortError", status: 503 });
+        mockGenerateContent.mockRejectedValue(abortError);
+
+        await expect(geminiVisionModel.generateContent({ contents: "cancelled" }))
+            .rejects.toBe(abortError);
+        expect(mockGenerateContent).toHaveBeenCalledTimes(1);
+    });
 });

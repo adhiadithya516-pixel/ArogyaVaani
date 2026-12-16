@@ -8,7 +8,7 @@ const fileFilter = (req, file, callback) => {
     const allowedTypes = ["image/jpeg", "image/png"];
 
     if (!allowedTypes.includes(file.mimetype)) {
-        const error = new Error("Only JPEG and PNG images are allowed.");
+        const error = new Error(`Only JPEG and PNG files are allowed for '${file.fieldname}'.`);
         error.code = "UNSUPPORTED_IMAGE_TYPE";
         return callback(error);
     }
@@ -51,15 +51,15 @@ function hasValidImageSignature(buffer, mimetype) {
     );
 }
 
-const uploadSingleImage = (req, res, next) => {
-    upload.single("image")(req, res, (error) => {
+const handleSingleImageUpload = (fieldName, req, res, next) => {
+    upload.single(fieldName)(req, res, (error) => {
         if (error) {
             if (error.code === "LIMIT_FILE_SIZE") {
                 return res.status(413).json({
                     success: false,
                     error: {
                         code: "IMAGE_TOO_LARGE",
-                        message: "Image must not exceed 5 MB.",
+                        message: `File in field '${fieldName}' must not exceed 5 MB.`,
                     },
                 });
             }
@@ -79,7 +79,7 @@ const uploadSingleImage = (req, res, next) => {
                     success: false,
                     error: {
                         code: "INVALID_FILE_FIELD",
-                        message: "Upload exactly one image using the field 'image'.",
+                        message: `Upload exactly one image using the field '${fieldName}'.`,
                     },
                 });
             }
@@ -88,7 +88,7 @@ const uploadSingleImage = (req, res, next) => {
                 success: false,
                 error: {
                     code: "INVALID_UPLOAD",
-                    message: "The image upload could not be processed.",
+                    message: `The upload in field '${fieldName}' could not be processed.`,
                 },
             });
         }
@@ -98,7 +98,7 @@ const uploadSingleImage = (req, res, next) => {
                 success: false,
                 error: {
                     code: "IMAGE_REQUIRED",
-                    message: "Please upload an image.",
+                    message: `Please upload an image using the field '${fieldName}'.`,
                 },
             });
         }
@@ -108,7 +108,7 @@ const uploadSingleImage = (req, res, next) => {
                 success: false,
                 error: {
                     code: "INVALID_IMAGE_CONTENT",
-                    message: "The uploaded file is not a valid JPEG or PNG image.",
+                    message: `The file in field '${fieldName}' is not a valid JPEG or PNG image.`,
                 },
             });
         }
@@ -117,6 +117,13 @@ const uploadSingleImage = (req, res, next) => {
     });
 };
 
+const uploadSingleImage = (req, res, next) =>
+    handleSingleImageUpload("image", req, res, next);
+
+const uploadSingleMedicineImage = (req, res, next) =>
+    handleSingleImageUpload("file", req, res, next);
+
 module.exports = {
     uploadSingleImage,
+    uploadSingleMedicineImage,
 };
