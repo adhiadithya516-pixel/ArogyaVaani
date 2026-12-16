@@ -27,9 +27,38 @@ function isRetryableError(error) {
     );
 }
 
-// Wait before retrying.
-function delay(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
+function cancellationError(signal) {
+    return signal.reason || Object.assign(new Error("The operation was aborted."), {
+        name: "AbortError",
+    });
+}
+
+// Wait before retrying, and remove both resources whichever event wins.
+function delay(ms, signal) {
+    return new Promise((resolve, reject) => {
+        if (signal?.aborted) {
+            reject(cancellationError(signal));
+            return;
+        }
+
+        let timer;
+        const cleanup = () => {
+            if (timer !== undefined) clearTimeout(timer);
+            signal?.removeEventListener("abort", onAbort);
+        };
+        const onAbort = () => {
+            cleanup();
+            reject(cancellationError(signal));
+        };
+
+        signal?.addEventListener("abort", onAbort, { once: true });
+        timer = setTimeout(() => {
+            cleanup();
+            resolve();
+        }, ms);
+        // Close the race between the initial check and listener registration.
+        if (signal?.aborted) onAbort();
+    });
 }
 
 // Shared Gemini interface.
@@ -38,8 +67,10 @@ const geminiVisionModel = {
         if (!request || !request.contents) {
             throw new Error("Gemini request must contain contents.");
         }
+        const signal = request.config?.abortSignal;
 
         for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+            if (signal?.aborted) throw cancellationError(signal);
             try {
                 return await ai.models.generateContent({
                     ...request,
@@ -47,6 +78,9 @@ const geminiVisionModel = {
                 });
 
             } catch (error) {
+                if (signal?.aborted || error?.name === "AbortError" || error?.code === "ABORT_ERR") {
+                    throw error;
+                }
                 const shouldRetry =
                     isRetryableError(error) && attempt < MAX_RETRIES;
 
@@ -61,7 +95,7 @@ const geminiVisionModel = {
                     `Gemini request failed. Retrying in ${waitTime}ms. Attempt ${attempt}/${MAX_RETRIES}`
                 );
 
-                await delay(waitTime);
+                await delay(waitTime, signal);
             }
         }
     },
