@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
 import '../config/theme.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/language_provider.dart';
@@ -34,21 +35,27 @@ class OnboardingScreen extends StatelessWidget {
                 size: 64,
                 color: AppTheme.primaryColor,
               ),
+
               const SizedBox(height: 16),
+
               Text(
                 l10n.welcomeTitle,
                 style: Theme.of(context).textTheme.headlineMedium,
                 textAlign: TextAlign.center,
               ),
+
               const SizedBox(height: 8),
+
               Text(
                 l10n.welcomeSubtitle,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.textSecondary,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: AppTheme.textSecondary),
                 textAlign: TextAlign.center,
               ),
+
               const SizedBox(height: 28),
+
               const Text(
                 'Choose Your Language / ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
                 style: TextStyle(
@@ -58,21 +65,27 @@ class OnboardingScreen extends StatelessWidget {
                 ),
                 textAlign: TextAlign.center,
               ),
+
               const SizedBox(height: 16),
+
+              // Kannada language selection
               AvCard(
                 onTap: () {
                   langProvider.setLanguage('kn');
+
                   voiceProvider.speak(
                     'ಕನ್ನಡ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ',
                     languageCode: 'kn',
                   );
                 },
-                backgroundColor: langProvider.isKannada
-                    ? AppTheme.primarySurface
-                    : AppTheme.surface,
-                borderColor: langProvider.isKannada
-                    ? AppTheme.primaryColor
-                    : Colors.grey.shade300,
+                backgroundColor:
+                    langProvider.isKannada
+                        ? AppTheme.primarySurface
+                        : AppTheme.surface,
+                borderColor:
+                    langProvider.isKannada
+                        ? AppTheme.primaryColor
+                        : Colors.grey.shade300,
                 child: Row(
                   children: [
                     Icon(
@@ -96,21 +109,27 @@ class OnboardingScreen extends StatelessWidget {
                   ],
                 ),
               ),
+
               const SizedBox(height: 14),
+
+              // English language selection
               AvCard(
                 onTap: () {
                   langProvider.setLanguage('en');
+
                   voiceProvider.speak(
                     'English language selected',
                     languageCode: 'en',
                   );
                 },
-                backgroundColor: !langProvider.isKannada
-                    ? AppTheme.primarySurface
-                    : AppTheme.surface,
-                borderColor: !langProvider.isKannada
-                    ? AppTheme.primaryColor
-                    : Colors.grey.shade300,
+                backgroundColor:
+                    !langProvider.isKannada
+                        ? AppTheme.primarySurface
+                        : AppTheme.surface,
+                borderColor:
+                    !langProvider.isKannada
+                        ? AppTheme.primaryColor
+                        : Colors.grey.shade300,
                 child: Row(
                   children: [
                     Icon(
@@ -134,13 +153,20 @@ class OnboardingScreen extends StatelessWidget {
                   ],
                 ),
               ),
+
               const SizedBox(height: 24),
+
               const AvSafetyDisclaimer(),
+
               const SizedBox(height: 28),
+
+              // Continue to login
               AvButton(
                 label: l10n.getStarted,
                 icon: Icons.arrow_forward_rounded,
-                onPressed: () => context.go('/dashboard'),
+                onPressed: () {
+                  context.go('/login');
+                },
               ),
             ],
           ),
