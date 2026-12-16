@@ -65,21 +65,29 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get medicineDisclaimer =>
       'AI-generated identification can be incorrect. Verify the medicine and all use with a pharmacist or qualified healthcare professional. Do not use this result to make treatment decisions.';
+
   @override
   String get medicineHistory => 'Previous identifications';
+
   @override
   String get historyEmpty => 'No previous medicine identifications.';
+
   @override
   String get historyError =>
       'Medicine history could not be loaded. Please try again.';
+
   @override
   String get refresh => 'Refresh';
+
   @override
   String get readAloud => 'Read result aloud';
+
   @override
   String get stopReading => 'Stop reading';
+
   @override
   String get voiceUnavailable => 'Audio playback is unavailable right now.';
+
   @override
   String get imageReadError =>
       'Unable to read this image. Choose another photo and try again.';
@@ -87,23 +95,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get imagePickerError =>
       'Could not open the camera or gallery. Please try again.';
+
   @override
   String get medicineErrorAuth =>
       'Please sign in to use medicine identification.';
+
   @override
   String get medicineErrorImage =>
       'This image could not be accepted. Choose a clear JPEG or PNG medicine photo.';
+
   @override
   String get medicineErrorUpload =>
       'The image could not be uploaded right now. Please try again.';
+
   @override
   String get medicineErrorTimeout => 'The request timed out. Please try again.';
+
   @override
   String get medicineErrorConnection =>
       'Could not connect to the medicine service. Please try again.';
+
   @override
   String get medicineErrorResponse =>
       'The medicine service returned an invalid result. Please try again.';
+
   @override
   String get medicineErrorService =>
       'Medicine identification failed. Please try again.';

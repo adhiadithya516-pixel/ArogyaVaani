@@ -200,22 +200,106 @@ abstract class AppLocalizations {
   /// **'This image does not appear to show medicine. Please choose a clear photo of a medicine package.'**
   String get notMedicine;
 
+  /// No description provided for @medicineDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'AI-generated identification can be incorrect. Verify the medicine and all use with a pharmacist or qualified healthcare professional. Do not use this result to make treatment decisions.'**
   String get medicineDisclaimer;
+
+  /// No description provided for @medicineHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous identifications'**
   String get medicineHistory;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No previous medicine identifications.'**
   String get historyEmpty;
+
+  /// No description provided for @historyError.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine history could not be loaded. Please try again.'**
   String get historyError;
+
+  /// No description provided for @refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
   String get refresh;
+
+  /// No description provided for @readAloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Read result aloud'**
   String get readAloud;
+
+  /// No description provided for @stopReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading'**
   String get stopReading;
+
+  /// No description provided for @voiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio playback is unavailable right now.'**
   String get voiceUnavailable;
+
+  /// No description provided for @imageReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to read this image. Choose another photo and try again.'**
   String get imageReadError;
+
+  /// No description provided for @imagePickerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the camera or gallery. Please try again.'**
   String get imagePickerError;
+
+  /// No description provided for @medicineErrorAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in to use medicine identification.'**
   String get medicineErrorAuth;
+
+  /// No description provided for @medicineErrorImage.
+  ///
+  /// In en, this message translates to:
+  /// **'This image could not be accepted. Choose a clear JPEG or PNG medicine photo.'**
   String get medicineErrorImage;
+
+  /// No description provided for @medicineErrorUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'The image could not be uploaded right now. Please try again.'**
   String get medicineErrorUpload;
+
+  /// No description provided for @medicineErrorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The request timed out. Please try again.'**
   String get medicineErrorTimeout;
+
+  /// No description provided for @medicineErrorConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to the medicine service. Please try again.'**
   String get medicineErrorConnection;
+
+  /// No description provided for @medicineErrorResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'The medicine service returned an invalid result. Please try again.'**
   String get medicineErrorResponse;
+
+  /// No description provided for @medicineErrorService.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine identification failed. Please try again.'**
   String get medicineErrorService;
 
   /// No description provided for @labReports.

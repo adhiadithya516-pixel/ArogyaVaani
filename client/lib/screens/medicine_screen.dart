@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../config/theme.dart';
@@ -16,6 +15,7 @@ import '../widgets/common/av_bottom_nav.dart';
 import '../widgets/common/av_button.dart';
 import '../widgets/common/av_card.dart';
 import '../widgets/common/av_file_picker.dart';
+import '../widgets/medicine_preview.dart';
 
 class MedicineScreen extends StatefulWidget {
   const MedicineScreen({
@@ -100,20 +100,7 @@ class _MedicineScreenState extends State<MedicineScreen> {
             if (_image case final image?) ...[
               ClipRRect(
                 borderRadius: BorderRadius.circular(AppTheme.borderRadius),
-                child: Image.file(
-                  File(image.path),
-                  height: 230,
-                  fit: BoxFit.contain,
-                  errorBuilder:
-                      (_, __, ___) => Container(
-                        height: 180,
-                        color: AppTheme.primarySurface,
-                        child: const Icon(
-                          Icons.image_not_supported_outlined,
-                          size: 64,
-                        ),
-                      ),
-                ),
+                child: MedicinePreview(image: image, height: 230),
               ),
               const SizedBox(height: 12),
             ],
@@ -286,7 +273,7 @@ class _ResultCard extends StatelessWidget {
     );
   }
 
-  String _label(String key) => key
+  String _label(String key) => key.isEmpty ? key : key
       .replaceAllMapped(RegExp(r'([A-Z])'), (m) => ' ${m[1]}')
       .replaceFirst(key[0], key[0].toUpperCase());
 }
@@ -336,7 +323,8 @@ class _HistorySection extends StatelessWidget {
       else
         for (final record in provider.history)
           Card(
-            child: ListTile(
+            child: ExpansionTile(
+              key: Key('medicine-history-${record.lookupId}'),
               leading:
                   record.imageUrl == null
                       ? const Icon(Icons.medication_outlined)
@@ -357,8 +345,29 @@ class _HistorySection extends StatelessWidget {
                     : l10n.notMedicine,
               ),
               subtitle: Text(
-                record.createdAt.toLocal().toString().split('.').first,
+                DateFormat.yMMMd(
+                  Localizations.localeOf(context).toString(),
+                ).add_jm().format(record.createdAt.toLocal()),
               ),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (record.identificationStatus == 'identified')
+                        for (final entry in record.medicineInfo.entries)
+                          if (entry.value != null && entry.value.toString().isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text('${_historyLabel(entry.key)}: ${entry.value}'),
+                            ),
+                      const SizedBox(height: 8),
+                      Text(record.disclaimer),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
     ],
@@ -391,6 +400,10 @@ String _localizedError(
   _ =>
     code == null && fallback.isNotEmpty ? fallback : l10n.medicineErrorService,
 };
+
+String _historyLabel(String key) => key.isEmpty ? key : key
+    .replaceAllMapped(RegExp(r'([A-Z])'), (match) => ' ${match[1]}')
+    .replaceFirst(key[0], key[0].toUpperCase());
 
 class _MessageCard extends StatelessWidget {
   const _MessageCard({required this.message, required this.color});

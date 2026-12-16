@@ -8,7 +8,7 @@ const fileFilter = (req, file, callback) => {
     const allowedTypes = ["image/jpeg", "image/png"];
 
     if (!allowedTypes.includes(file.mimetype)) {
-        const error = new Error("Only JPEG and PNG images are allowed.");
+        const error = new Error(`Only JPEG and PNG files are allowed for '${file.fieldname}'.`);
         error.code = "UNSUPPORTED_IMAGE_TYPE";
         return callback(error);
     }
@@ -59,7 +59,7 @@ const handleSingleImageUpload = (fieldName, req, res, next) => {
                     success: false,
                     error: {
                         code: "IMAGE_TOO_LARGE",
-                        message: "Image must not exceed 5 MB.",
+                        message: `File in field '${fieldName}' must not exceed 5 MB.`,
                     },
                 });
             }
@@ -88,7 +88,7 @@ const handleSingleImageUpload = (fieldName, req, res, next) => {
                 success: false,
                 error: {
                     code: "INVALID_UPLOAD",
-                    message: "The image upload could not be processed.",
+                    message: `The upload in field '${fieldName}' could not be processed.`,
                 },
             });
         }
@@ -98,7 +98,7 @@ const handleSingleImageUpload = (fieldName, req, res, next) => {
                 success: false,
                 error: {
                     code: "IMAGE_REQUIRED",
-                    message: "Please upload an image.",
+                    message: `Please upload an image using the field '${fieldName}'.`,
                 },
             });
         }
@@ -108,7 +108,7 @@ const handleSingleImageUpload = (fieldName, req, res, next) => {
                 success: false,
                 error: {
                     code: "INVALID_IMAGE_CONTENT",
-                    message: "The uploaded file is not a valid JPEG or PNG image.",
+                    message: `The file in field '${fieldName}' is not a valid JPEG or PNG image.`,
                 },
             });
         }

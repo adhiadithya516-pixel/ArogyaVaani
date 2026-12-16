@@ -65,21 +65,29 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get medicineDisclaimer =>
       'AI ಮೂಲಕ ಗುರುತಿಸುವಿಕೆ ತಪ್ಪಾಗಿರಬಹುದು. ಔಷಧಿ ಮತ್ತು ಅದರ ಬಳಕೆಯನ್ನು ಔಷಧಿಕಾರರು ಅಥವಾ ಅರ್ಹ ಆರೋಗ್ಯ ವೃತ್ತಿಪರರಿಂದ ಪರಿಶೀಲಿಸಿ. ಚಿಕಿತ್ಸೆಯ ನಿರ್ಧಾರಕ್ಕೆ ಈ ಫಲಿತಾಂಶವನ್ನು ಬಳಸಬೇಡಿ.';
+
   @override
   String get medicineHistory => 'ಹಿಂದಿನ ಔಷಧ ಗುರುತಿಸುವಿಕೆಗಳು';
+
   @override
   String get historyEmpty => 'ಹಿಂದಿನ ಔಷಧ ಗುರುತಿಸುವಿಕೆಗಳಿಲ್ಲ.';
+
   @override
   String get historyError =>
       'ಔಷಧ ಇತಿಹಾಸವನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
   @override
   String get refresh => 'ಮರುಲೋಡ್ ಮಾಡಿ';
+
   @override
   String get readAloud => 'ಫಲಿತಾಂಶವನ್ನು ಧ್ವನಿಯಲ್ಲಿ ಕೇಳಿ';
+
   @override
   String get stopReading => 'ಓದುವುದನ್ನು ನಿಲ್ಲಿಸಿ';
+
   @override
   String get voiceUnavailable => 'ಈಗ ಧ್ವನಿ ಪ್ಲೇ ಆಗುತ್ತಿಲ್ಲ.';
+
   @override
   String get imageReadError =>
       'ಈ ಚಿತ್ರವನ್ನು ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಬೇರೆ ಚಿತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
@@ -87,22 +95,29 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get imagePickerError =>
       'ಕ್ಯಾಮೆರಾ ಅಥವಾ ಗ್ಯಾಲರಿಯನ್ನು ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
   @override
   String get medicineErrorAuth => 'ಔಷಧ ಗುರುತಿಸಲು ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ.';
+
   @override
   String get medicineErrorImage =>
       'ಈ ಚಿತ್ರವನ್ನು ಸ್ವೀಕರಿಸಲಾಗಲಿಲ್ಲ. ಔಷಧದ ಸ್ಪಷ್ಟ JPEG ಅಥವಾ PNG ಫೋಟೋ ಆಯ್ಕೆಮಾಡಿ.';
+
   @override
   String get medicineErrorUpload =>
       'ಈಗ ಚಿತ್ರವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
   @override
   String get medicineErrorTimeout => 'ವಿನಂತಿಯ ಸಮಯ ಮುಗಿದಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
   @override
   String get medicineErrorConnection =>
       'ಔಷಧ ಸೇವೆಗೆ ಸಂಪರ್ಕಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
   @override
   String get medicineErrorResponse =>
       'ಔಷಧ ಸೇವೆಯಿಂದ ಮಾನ್ಯವಲ್ಲದ ಫಲಿತಾಂಶ ಬಂದಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';
+
   @override
   String get medicineErrorService =>
       'ಔಷಧ ಗುರುತಿಸುವಿಕೆ ವಿಫಲವಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.';

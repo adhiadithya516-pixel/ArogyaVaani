@@ -187,21 +187,7 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 15));
       final decoded = _decodeMedicineResponse(response);
-      final data = decoded['data'];
-      if (data is! List) {
-        throw const ApiException(
-          'The medicine service returned an invalid response.',
-          code: 'invalid_response',
-        );
-      }
-      return data
-          .map((record) {
-            if (record is! Map<String, dynamic>) {
-              throw const FormatException('Invalid medicine history record.');
-            }
-            return MedicineHistoryRecord.fromJson(record);
-          })
-          .toList(growable: false);
+      return MedicineHistoryRecord.parseList(decoded['data']);
     } on TimeoutException {
       throw const ApiException(
         'The request timed out. Please try again.',

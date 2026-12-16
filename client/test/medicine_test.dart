@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:image_picker/image_picker.dart';
@@ -180,6 +181,80 @@ void main() {
     expect(record.filePath, isNull);
   });
 
+  test('history accepts empty names for uncertain and not_medicine', () {
+    for (final status in ['uncertain', 'not_medicine']) {
+      final record = MedicineHistoryRecord.fromJson({
+        'lookupId': 'lookup-1',
+        'filePath': null,
+        'imageUrl': null,
+        'identificationStatus': status,
+        'identifiedMedicine': '',
+        'medicineInfo': <String, dynamic>{},
+        'disclaimer': 'Verify.',
+        'createdAt': '2026-01-01T00:00:00Z',
+      });
+
+      expect(record.identificationStatus, status);
+      expect(record.identifiedMedicine, '');
+    }
+  });
+
+  test('medicine response accepts all backend identification statuses', () {
+    for (final status in ['identified', 'uncertain', 'not_medicine']) {
+      final parsed = MedicineResult.fromJson(result(status));
+      expect(parsed.identificationStatus, status);
+    }
+  });
+
+  test('medicine result rejects blank identified name and disclaimer', () {
+    for (final invalid in [
+      {...result('identified'), 'identifiedMedicine': ''},
+      {...result('identified'), 'identifiedMedicine': '  \t'},
+      {...result('identified'), 'disclaimer': ''},
+      {...result('identified'), 'disclaimer': ' \n'},
+    ]) {
+      expect(() => MedicineResult.fromJson(invalid), throwsFormatException);
+    }
+  });
+
+  test('history record rejects blank required strings and malformed info', () {
+    final valid = {
+      'lookupId': 'lookup-1', 'filePath': null, 'imageUrl': null,
+      'identificationStatus': 'identified', 'identifiedMedicine': 'Tablet',
+      'medicineInfo': <String, dynamic>{}, 'disclaimer': 'Verify.',
+      'createdAt': '2026-01-01T00:00:00Z',
+    };
+    for (final invalid in [
+      {...valid, 'lookupId': ''},
+      {...valid, 'lookupId': '  '},
+      {...valid, 'identifiedMedicine': '  '},
+      {...valid, 'disclaimer': ''},
+      {...valid, 'disclaimer': ' \t'},
+      {...valid, 'medicineInfo': {'strength': Object()}},
+      {...valid, 'medicineInfo': {1: 'invalid key'}},
+    ]) {
+      expect(() => MedicineHistoryRecord.fromJson(invalid), throwsFormatException);
+    }
+  });
+
+  test('history record rejects invalid status, info, and timestamps safely', () {
+    final valid = {
+      'lookupId': 'lookup-1', 'filePath': null, 'imageUrl': null,
+      'identificationStatus': 'identified', 'identifiedMedicine': 'Tablet',
+      'medicineInfo': <String, dynamic>{}, 'disclaimer': 'Verify.',
+      'createdAt': '2026-01-01T00:00:00Z',
+    };
+    for (final invalid in [
+      {...valid, 'identificationStatus': 'unknown'},
+      {...valid, 'medicineInfo': null},
+      {...valid, 'createdAt': 'not-a-date'},
+      {...valid, 'createdAt': null},
+      {...valid, 'identifiedMedicine': 42},
+    ]) {
+      expect(() => MedicineHistoryRecord.fromJson(invalid), throwsFormatException);
+    }
+  });
+
   test(
     'provider refreshes history after a successful identification',
     () async {
@@ -206,6 +281,20 @@ void main() {
     expect(provider.error, isNull);
     expect(provider.isLoading, isFalse);
     expect(api.historyCalls, 0);
+  });
+
+  test('only the newest concurrent identification updates state', () async {
+    final api = _ConcurrentIdentificationApi();
+    final provider = MedicineProvider(apiService: api);
+    final first = provider.identify(_png, 'first.jpg');
+    final second = provider.identify(_png, 'second.jpg');
+    api.responses[1].complete(result('uncertain'));
+    await second;
+    api.responses[0].complete(result('identified'));
+    await first;
+    expect(provider.result?.identificationStatus, 'uncertain');
+    expect(provider.isLoading, isFalse);
+    expect(provider.error, isNull);
   });
 
   test('only the newest history response updates provider state', () async {
@@ -257,6 +346,26 @@ void main() {
     },
   );
 
+  test('failed history refresh preserves saved entries and clears on retry', () async {
+    final api = _HistoryApi();
+    final provider = MedicineProvider(apiService: api);
+    await provider.loadHistory();
+    expect(provider.history, hasLength(1));
+
+    api.failHistory = true;
+    await provider.loadHistory();
+    expect(provider.history, hasLength(1));
+    expect(provider.historyErrorCode, 'MEDICINE_HISTORY_FETCH_FAILED');
+    expect(provider.isHistoryLoading, isFalse);
+
+    api.failHistory = false;
+    api.returnHistoryRecord = false;
+    await provider.loadHistory();
+    expect(provider.history, isEmpty);
+    expect(provider.historyErrorCode, isNull);
+    expect(provider.isHistoryLoading, isFalse);
+  });
+
   test('medicine strings are available in English and Kannada', () {
     for (final locale in [AppLocalizationsEn(), AppLocalizationsKn()]) {
       expect(locale.medicineDisclaimer, isNotEmpty);
@@ -292,6 +401,23 @@ void main() {
     await tester.tap(find.byKey(const Key('medicine-history-retry')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('history-empty')), findsOneWidget);
+  });
+
+  testWidgets('history records expand to saved details and readable time', (
+    tester,
+  ) async {
+    final api = _HistoryApi();
+    final provider = MedicineProvider(apiService: api);
+    await provider.loadHistory();
+    await tester.pumpWidget(_app(provider, null));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Jan 1, 2026'), findsOneWidget);
+    final historyTile = find.byType(ExpansionTile).last;
+    await tester.ensureVisible(historyTile);
+    await tester.tap(find.text('Example tablet').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Strength: 10 mg'), findsOneWidget);
+    expect(find.text('Verify with pharmacist.'), findsOneWidget);
   });
 
   testWidgets('image read failure is localized and leaves screen retryable', (
@@ -464,8 +590,13 @@ void main() {
   testWidgets('existing dashboard navigation reaches medicine screen', (
     tester,
   ) async {
-    appRouter.go('/dashboard');
-    await tester.pumpWidget(_routerApp());
+    final router = createAppRouter(
+      authStateChanges: Stream<bool>.value(true),
+      isAuthenticated: () => true,
+    );
+    addTearDown(router.dispose);
+    router.go('/dashboard');
+    await tester.pumpWidget(_routerApp(router));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Medicine Guide').first);
     await tester.pumpAndSettle();
@@ -505,7 +636,7 @@ Widget _app(
   ),
 );
 
-Widget _routerApp() => MultiProvider(
+Widget _routerApp(GoRouter router) => MultiProvider(
   providers: [
     ChangeNotifierProvider(
       create:
@@ -522,7 +653,7 @@ Widget _routerApp() => MultiProvider(
       GlobalCupertinoLocalizations.delegate,
     ],
     supportedLocales: AppLocalizations.supportedLocales,
-    routerConfig: appRouter,
+    routerConfig: router,
   ),
 );
 
@@ -573,6 +704,16 @@ class _DeferredIdentificationApi extends ApiService {
   }
 }
 
+class _ConcurrentIdentificationApi extends ApiService {
+  final responses = <Completer<Map<String, dynamic>>>[];
+  @override
+  Future<Map<String, dynamic>> identifyMedicine(List<int> bytes, String filename) {
+    final response = Completer<Map<String, dynamic>>();
+    responses.add(response);
+    return response.future;
+  }
+}
+
 class _DeferredHistoryApi extends ApiService {
   final List<Completer<List<MedicineHistoryRecord>>> responses = [];
 
@@ -620,9 +761,9 @@ class _HistoryApi extends ApiService {
         'lookupId': 'history-1',
         'filePath': null,
         'imageUrl': null,
-        'identificationStatus': 'uncertain',
-        'identifiedMedicine': '',
-        'medicineInfo': {},
+        'identificationStatus': 'identified',
+        'identifiedMedicine': 'Example tablet',
+        'medicineInfo': {'strength': '10 mg'},
         'disclaimer': 'Verify with pharmacist.',
         'createdAt': '2026-01-01T00:00:00.000Z',
       }),

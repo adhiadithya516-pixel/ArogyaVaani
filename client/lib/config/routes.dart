@@ -35,17 +35,20 @@ class GoRouterRefreshStream extends ChangeNotifier {
   }
 }
 
-final GoRouter appRouter = GoRouter(
+GoRouter createAppRouter({
+  required Stream<dynamic> authStateChanges,
+  required bool Function() isAuthenticated,
+}) => GoRouter(
   initialLocation: '/splash',
 
   refreshListenable: GoRouterRefreshStream(
-    FirebaseAuth.instance.authStateChanges(),
+    authStateChanges,
   ),
 
   // Protect private routes.
   redirect: (context, state) {
     final location = state.matchedLocation;
-    final isAuthenticated = FirebaseAuth.instance.currentUser != null;
+    final authenticated = isAuthenticated();
 
     final isPublicRoute = [
       '/splash',
@@ -54,11 +57,11 @@ final GoRouter appRouter = GoRouter(
       '/register',
     ].contains(location);
 
-    if (!isAuthenticated && !isPublicRoute) {
+    if (!authenticated && !isPublicRoute) {
       return '/onboarding';
     }
 
-    if (isAuthenticated &&
+    if (authenticated &&
         (location == '/onboarding' ||
             location == '/login' ||
             location == '/register')) {
@@ -177,6 +180,11 @@ final GoRouter appRouter = GoRouter(
           ),
     ),
   ],
+);
+
+final GoRouter appRouter = createAppRouter(
+  authStateChanges: FirebaseAuth.instance.authStateChanges(),
+  isAuthenticated: () => FirebaseAuth.instance.currentUser != null,
 );
 
 // Placeholder screen for modules not yet integrated.
