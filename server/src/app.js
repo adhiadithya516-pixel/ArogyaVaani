@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const express = require("express");
@@ -7,6 +6,7 @@ const cors = require("cors");
 // Import route modules
 const healthRoutes = require("./routes/healthRoutes");
 const authRoutes = require("./routes/authRoutes");
+const reportRoutes = require("./routes/reportRoutes");
 const storageRoutes = require("./routes/storageRoutes");
 const recordsRoutes = require("./routes/recordsRoutes");
 
@@ -19,6 +19,7 @@ app.use(express.json({ limit: "10mb" }));
 // API routes
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/reports", reportRoutes);
 app.use("/api/storage", storageRoutes);
 app.use("/api/records", recordsRoutes);
 

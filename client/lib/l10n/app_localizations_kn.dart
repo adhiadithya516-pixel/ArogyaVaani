@@ -60,5 +60,6 @@ class AppLocalizationsKn extends AppLocalizations {
   String get navProfile => 'ಪ್ರೊಫೈಲ್';
 
   @override
-  String get safetyDisclaimer => 'ವೈದ್ಯಕೀಯ ಸೂಚನೆ: ಅರೋಗ್ಯವಾಣಿ ಆರೋಗ್ಯ ಮಾಹಿತಿಯನ್ನು ಮಾತ್ರ ನೀಡುತ್ತದೆ ಮತ್ತು ವೈದ್ಯರ ಸಲಹೆಗೆ ಪರ್ಯಾಯವಲ್ಲ. ಯಾವಾಗಲೂ ಅರ್ಹ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ.';
+  String get safetyDisclaimer =>
+      'ವೈದ್ಯಕೀಯ ಸೂಚನೆ: ಅರೋಗ್ಯವಾಣಿ ಆರೋಗ್ಯ ಮಾಹಿತಿಯನ್ನು ಮಾತ್ರ ನೀಡುತ್ತದೆ ಮತ್ತು ವೈದ್ಯರ ಸಲಹೆಗೆ ಪರ್ಯಾಯವಲ್ಲ. ಯಾವಾಗಲೂ ಅರ್ಹ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ.';
 }
