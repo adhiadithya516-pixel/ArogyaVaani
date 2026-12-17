@@ -4,7 +4,6 @@ const { adminAuth, adminDb } = require("../services/firebaseAdmin");
 const register = async (req, res) => {
   const { name, email, password } = req.body;
 
-  // Validate required fields
   if (
     typeof name !== "string" ||
     typeof email !== "string" ||
@@ -24,8 +23,6 @@ const register = async (req, res) => {
 
   const cleanName = name.trim();
   const cleanEmail = email.trim();
-
-  // Validate email
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   if (!emailRegex.test(cleanEmail)) {
@@ -38,7 +35,6 @@ const register = async (req, res) => {
     });
   }
 
-  // Validate password
   if (password.length < 8) {
     return res.status(400).json({
       success: false,
@@ -52,7 +48,6 @@ const register = async (req, res) => {
   let userRecord;
 
   try {
-    // Create Firebase Authentication account
     userRecord = await adminAuth.createUser({
       displayName: cleanName,
       email: cleanEmail,
@@ -61,7 +56,6 @@ const register = async (req, res) => {
 
     const timestamp = new Date().toISOString();
 
-    // Prepare Firestore profile
     const profile = {
       uid: userRecord.uid,
       name: cleanName,
@@ -71,7 +65,6 @@ const register = async (req, res) => {
       updatedAt: timestamp,
     };
 
-    // Save profile in Firestore
     await adminDb
       .collection("users")
       .doc(userRecord.uid)
@@ -82,7 +75,6 @@ const register = async (req, res) => {
       data: { profile },
     });
   } catch (error) {
-    // Remove Auth account if Firestore profile creation fails
     if (userRecord) {
       try {
         await adminAuth.deleteUser(userRecord.uid);
@@ -151,11 +143,68 @@ const getProfile = async (req, res) => {
   }
 };
 
+// VALIDATE EMERGENCY CONTACTS
+const validateEmergencyContacts = (contacts) => {
+  if (!Array.isArray(contacts)) {
+    return "Emergency contacts must be an array.";
+  }
+
+  if (contacts.length > 5) {
+    return "You can save a maximum of 5 emergency contacts.";
+  }
+
+  const phoneNumbers = new Set();
+
+  for (const contact of contacts) {
+    if (!contact || typeof contact !== "object" || Array.isArray(contact)) {
+      return "Each emergency contact must be a valid object.";
+    }
+
+    const { name, phone, relationship } = contact;
+
+    if (
+      typeof name !== "string" ||
+      !name.trim() ||
+      name.trim().length > 60
+    ) {
+      return "Each contact must have a valid name (1–60 characters).";
+    }
+
+    if (
+      typeof phone !== "string" ||
+      !/^\+?[0-9\s()-]{7,20}$/.test(phone.trim())
+    ) {
+      return "Each contact must have a valid phone number.";
+    }
+
+    const digitsOnly = phone.replace(/\D/g, "");
+
+    if (digitsOnly.length < 7 || digitsOnly.length > 15) {
+      return "Phone numbers must contain between 7 and 15 digits.";
+    }
+
+    if (phoneNumbers.has(digitsOnly)) {
+      return "Duplicate emergency contact phone numbers are not allowed.";
+    }
+
+    phoneNumbers.add(digitsOnly);
+
+    if (
+      typeof relationship !== "string" ||
+      !relationship.trim() ||
+      relationship.trim().length > 40
+    ) {
+      return "Each contact must have a valid relationship.";
+    }
+  }
+
+  return null;
+};
+
 // UPDATE USER PROFILE
 const updateProfile = async (req, res) => {
   const { name, emergencyContacts } = req.body;
 
-  // Validate that at least one field is provided
   if (name === undefined && emergencyContacts === undefined) {
     return res.status(400).json({
       success: false,
@@ -166,30 +215,19 @@ const updateProfile = async (req, res) => {
     });
   }
 
-  // Validate emergency contacts
-  if (
-    emergencyContacts !== undefined &&
-    !Array.isArray(emergencyContacts)
-  ) {
-    return res.status(400).json({
-      success: false,
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Emergency contacts must be an array.",
-      },
-    });
-  }
-
   const updates = {};
 
-  // Validate name
   if (name !== undefined) {
-    if (typeof name !== "string" || !name.trim()) {
+    if (
+      typeof name !== "string" ||
+      !name.trim() ||
+      name.trim().length > 100
+    ) {
       return res.status(400).json({
         success: false,
         error: {
           code: "VALIDATION_ERROR",
-          message: "Name must be a non-empty string.",
+          message: "Name must contain between 1 and 100 characters.",
         },
       });
     }
@@ -197,9 +235,24 @@ const updateProfile = async (req, res) => {
     updates.name = name.trim();
   }
 
-  // Add emergency contacts to update
   if (emergencyContacts !== undefined) {
-    updates.emergencyContacts = emergencyContacts;
+    const validationError = validateEmergencyContacts(emergencyContacts);
+
+    if (validationError) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: validationError,
+        },
+      });
+    }
+
+    updates.emergencyContacts = emergencyContacts.map((contact) => ({
+      name: contact.name.trim(),
+      phone: contact.phone.trim(),
+      relationship: contact.relationship.trim(),
+    }));
   }
 
   updates.updatedAt = new Date().toISOString();
@@ -221,15 +274,12 @@ const updateProfile = async (req, res) => {
       });
     }
 
-    // Update Firebase Authentication display name
-    // when the profile name changes.
     if (updates.name !== undefined) {
       await adminAuth.updateUser(req.user.uid, {
         displayName: updates.name,
       });
     }
 
-    // Update Firestore profile
     await userRef.update(updates);
 
     const updatedDoc = await userRef.get();
