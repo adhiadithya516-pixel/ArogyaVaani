@@ -58,72 +58,78 @@ function hasValidFileSignature(buffer, mimetype) {
     );
 }
 
-const uploadSingleFile = (req, res, next) => {
-    upload.single("file")(req, res, (error) => {
-        if (error) {
-            if (error.code === "LIMIT_FILE_SIZE") {
-                return res.status(413).json({
-                    success: false,
-                    error: {
-                        code: "FILE_TOO_LARGE",
-                        message: "File must not exceed 5 MB.",
-                    },
-                });
-            }
+function createUploadMiddleware(fieldName) {
+    return (req, res, next) => {
+        upload.single(fieldName)(req, res, (error) => {
+            if (error) {
+                if (error.code === "LIMIT_FILE_SIZE") {
+                    return res.status(413).json({
+                        success: false,
+                        error: {
+                            code: "FILE_TOO_LARGE",
+                            message: "File must not exceed 5 MB.",
+                        },
+                    });
+                }
 
-            if (error.code === "UNSUPPORTED_FILE_TYPE") {
-                return res.status(415).json({
-                    success: false,
-                    error: {
-                        code: "UNSUPPORTED_FILE_TYPE",
-                        message: error.message,
-                    },
-                });
-            }
+                if (error.code === "UNSUPPORTED_FILE_TYPE") {
+                    return res.status(415).json({
+                        success: false,
+                        error: {
+                            code: "UNSUPPORTED_FILE_TYPE",
+                            message: error.message,
+                        },
+                    });
+                }
 
-            if (error.code === "LIMIT_UNEXPECTED_FILE") {
+                if (error.code === "LIMIT_UNEXPECTED_FILE") {
+                    return res.status(400).json({
+                        success: false,
+                        error: {
+                            code: "INVALID_FILE_FIELD",
+                            message: `Upload one file using the field '${fieldName}'.`,
+                        },
+                    });
+                }
+
                 return res.status(400).json({
                     success: false,
                     error: {
-                        code: "INVALID_FILE_FIELD",
-                        message: "Upload one file using the field 'file'.",
+                        code: "INVALID_UPLOAD",
+                        message: "The file upload could not be processed.",
                     },
                 });
             }
 
-            return res.status(400).json({
-                success: false,
-                error: {
-                    code: "INVALID_UPLOAD",
-                    message: "The file upload could not be processed.",
-                },
-            });
-        }
+            if (!req.file) {
+                return res.status(400).json({
+                    success: false,
+                    error: {
+                        code: "FILE_REQUIRED",
+                        message: "Please select a file to upload.",
+                    },
+                });
+            }
 
-        if (!req.file) {
-            return res.status(400).json({
-                success: false,
-                error: {
-                    code: "FILE_REQUIRED",
-                    message: "Please select a file to upload.",
-                },
-            });
-        }
+            if (!hasValidFileSignature(req.file.buffer, req.file.mimetype)) {
+                return res.status(415).json({
+                    success: false,
+                    error: {
+                        code: "INVALID_FILE_CONTENT",
+                        message: "The file content does not match its declared type.",
+                    },
+                });
+            }
 
-        if (!hasValidFileSignature(req.file.buffer, req.file.mimetype)) {
-            return res.status(415).json({
-                success: false,
-                error: {
-                    code: "INVALID_FILE_CONTENT",
-                    message: "The file content does not match its declared type.",
-                },
-            });
-        }
+            next();
+        });
+    };
+}
 
-        next();
-    });
-};
+const uploadSingleFile = createUploadMiddleware("file");
+const uploadSingleDocument = createUploadMiddleware("document");
 
 module.exports = {
     uploadSingleFile,
+    uploadSingleDocument,
 };
